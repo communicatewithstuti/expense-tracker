@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Expense Tracker</title>
-<meta name="theme-color" content="#e8467f">
+<meta name="theme-color" content="#0e7c95">
 <meta name="color-scheme" content="light">
 <meta name="description" content="Log a payment in two taps and see how much allowance is left.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,9 +16,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE friendly pocket buddy: cheerful, soft, never scolding; money talk in plain words
-   IDEA a pastel pocket diary with a piggy bank that keeps count for you
-   PICTURE the money-left card with a little piggy and a dropping coin, over chunky doodled category buttons
-   COLOUR always light, even when the phone is in dark mode; lavender-mist ground, plum ink, bubblegum pink accent, mint for on track, peach for careful; pastel per category
+   IDEA a friendly pocket diary that keeps count for you
+   PICTURE a bold sea-blue money-left card over white category buttons with coloured icon circles
+   COLOUR always light; Ocean: pale sea ground, deep teal ink, sea-blue money card, coral buttons, sunny meter
    TYPE Baloo 2 800 for numbers and headings + Nunito
    LAYOUT laptop: money card on top, add form left, history right; phone: everything stacked in that order */
 :root{color-scheme:light;--bg:light-dark(#f7f1ff,#1c1524);--card:light-dark(#ffffff,#2a2035);--ink:light-dark(#3b2c4f,#f3eaff);--mut:light-dark(#7c6e90,#b9a9cc);--line:light-dark(#ebe2f6,#3c3049);--track:light-dark(#f1e9fb,#352a42);
@@ -39,22 +39,18 @@ header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:flex-end;justify-con
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border-radius:24px;padding:18px 20px;margin-bottom:18px;box-shadow:0 4px 0 var(--shadow)}
-.left{position:relative;background:light-dark(#efe4ff,#33264a);overflow:hidden}
+.left{position:relative;background:var(--hero);overflow:hidden}
 .left:has(.pace.good){background:var(--okbg)}.left:has(.pace.bad){background:var(--warnbg)}
-.left .big{font:800 clamp(30px,6.4vw,50px)/1.05 "Baloo 2",sans-serif;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;padding-right:96px}
+.left .big{font:800 clamp(30px,6.4vw,50px)/1.05 "Baloo 2",sans-serif;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}
 .left .big span{color:var(--mut);font-size:.55em}
 .left .big .neg{color:var(--warn)}
-.piggy{position:absolute;right:12px;top:8px;width:96px;height:auto}
-@media(min-width:760px){.piggy{width:140px;top:50%;right:30px;transform:translateY(-50%)}.left{padding-right:200px}.left .big{padding-right:0}}
-@media(max-width:420px){.piggy{width:70px}.left .big{padding-right:70px}}
-@media(prefers-reduced-motion:no-preference){.piggy .coin{animation:drop 2.8s ease-in-out infinite}@keyframes drop{0%,30%{transform:translateY(-6px);opacity:1}55%{transform:translateY(14px);opacity:1}62%,100%{transform:translateY(14px);opacity:0}}}
 .pace{margin:8px 0 0;font-weight:700}.pace.bad{color:var(--warn)}.pace.good{color:var(--ok)}
 .meter{height:14px;border-radius:7px;background:light-dark(#ffffffb3,#ffffff1a);overflow:hidden;margin-top:12px}.meter i{display:block;height:100%;border-radius:7px;background:var(--acc)}.meter i.bad{background:var(--warn)}
 label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px;font-weight:700}
 input,select{font:inherit;font-size:16px;width:100%;padding:11px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
 input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .amtbox{display:flex;align-items:center;gap:6px;border:2.5px solid var(--ink);border-radius:20px;background:var(--card);padding:2px 16px}
-.amtbox span{font:800 40px/1 "Baloo 2",sans-serif;color:var(--acc)}
+.amtbox span{font:800 40px/1 "Baloo 2",sans-serif;color:var(--acct)}
 .amtbox input{border:0;padding:8px 0 4px;font:800 clamp(40px,9vw,56px)/1 "Baloo 2",sans-serif;background:transparent;outline:0}
 .amtbox:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .step{font-weight:800;margin:14px 0 8px}
@@ -70,7 +66,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 .days button.on{background:var(--ink);color:var(--card)}.days button.on small{color:var(--card)}
 button{font:inherit;font-weight:800;min-height:44px;padding:8px 18px;border-radius:16px;border:0;background:var(--track);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--shadow);transition:transform .08s}
 button:active{transform:translateY(2px)}
-button.pri{background:var(--acc);color:#fff}
+button.pri{background:var(--acc);color:var(--onacc)}
 button.link{background:none;box-shadow:none;padding:4px 0;min-height:0;text-decoration:underline;color:var(--mut);font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .row>div{flex:1 1 140px}
@@ -93,11 +89,24 @@ ul.list li{border-bottom:1.5px dashed var(--line)}ul.list li:last-child{border-b
 .overlay{position:fixed;inset:0;background:color-mix(in srgb,#1c1524 50%,transparent);display:grid;place-items:center;padding:16px;z-index:9}
 .sheet{background:var(--card);border-radius:24px;padding:22px;width:min(460px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:8px 8px 8px 18px;border-radius:99px;font-weight:800;z-index:10;max-width:calc(100% - 32px);display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px var(--shadow)}
-.toast button{min-height:36px;background:var(--acc);color:#fff;box-shadow:none;border-radius:99px}
+.toast button{min-height:36px;background:var(--acc);color:var(--onacc);box-shadow:none;border-radius:99px}
 .toast:not(:has(button)){padding-right:18px}
 [hidden]{display:none!important}
 details summary{cursor:pointer;font-weight:800}
 .install{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:light-dark(#fff3c4,#3d3420);border-radius:20px;padding:10px 16px;margin-bottom:16px;font-size:15px;box-shadow:0 3px 0 var(--shadow)}
+/* Ocean colour scheme (chosen 3 Dec 2026) */
+:root{--hero:light-dark(#efe4ff,#33264a);--onacc:#fff;--acct:var(--acc)}
+/* bold schemes: one strong hero colour, white cards, colour only in the icon circles */
+:root{--heroink:var(--ink);--heromut:var(--mut);--heromt:#ffffffb3;--mfill:var(--acc)}
+:root{--bg:#eef7f8;--card:#fff;--ink:#073b4c;--mut:#4f7480;--line:#d7ebee;--track:#e3f2f4;--acc:#ff6f59;--onacc:#fff;--acct:#ff6f59;--ok:#0f7b6c;--okbg:#d5f4ee;--warn:#b93d0b;--warnbg:#ffe6d6;--hero:#0e7c95;--heroink:#fff;--heromut:#cdeaf1;--heromt:#ffffff33;--mfill:#ffd166;--pig:#ffd166;--pig2:#f0b43c;--shadow:#073b4c22}
+.left,.left:has(.pace.good),.left:has(.pace.bad){background:var(--hero);color:var(--heroink)}
+.left .big span,.left .note,.left label,.left button.link{color:var(--heromut)}
+.left .big .neg{color:#ffb38a}
+.pace{display:inline-block;padding:5px 12px;border-radius:12px;background:var(--card);color:var(--ink)}.pace.good{background:var(--okbg);color:var(--ok)}.pace.bad{background:var(--warnbg);color:var(--warn)}
+.meter{background:var(--heromt)}.meter i{background:var(--mfill)}.meter i.bad{background:#ff8a5c}
+.cat{min-height:96px;background:var(--bg);color:var(--ink);box-shadow:0 3px 0 var(--line)}
+.cat:hover{background:var(--track)}.cat:active{box-shadow:0 1px 0 var(--line)}
+.cat svg{width:42px;height:42px;padding:9px;border-radius:50%;background:color-mix(in srgb,var(--c) 60%,#fff)}
 @media(prefers-reduced-motion:no-preference){.flash{animation:fl .7s ease}@keyframes fl{from{background:color-mix(in srgb,var(--acc) 25%,transparent)}to{background:transparent}}}
 </style>
 
@@ -111,16 +120,15 @@ const DEMO=false;
 const KEY=DEMO?'exp.demo2':'exp.v2';
 /* each category: pastel colour + a small doodle drawn on a 24px grid */
 const CATS=[
- {id:'food',n:'Food',c:'#ffb38a',ic:'<path d="M3 11h18a9 7 0 0 1-18 0z"/><path d="M9 3c-1 1.5 1 2.5 0 5M14 3c-1 1.5 1 2.5 0 5"/>'},
+ {id:'food',n:'Food',c:'#ffa94d',ic:'<path d="M3 11h18a9 7 0 0 1-18 0z"/><path d="M9 3c-1 1.5 1 2.5 0 5M14 3c-1 1.5 1 2.5 0 5"/>'},
  {id:'travel',n:'Travel',c:'#8ab6ff',ic:'<path d="M4 16v-4l2.5-5h11l2.5 5v4z"/><path d="M4 12h16"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>'},
- {id:'rent',n:'Rent / Mess',c:'#b9a0ff',ic:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'},
+ {id:'rent',n:'Rent / Mess',c:'#d9bf8c',ic:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'},
  {id:'groceries',n:'Groceries',c:'#7fd8a8',ic:'<path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/><path d="M9 13v3M15 13v3"/>'},
- {id:'shopping',n:'Shopping',c:'#ff9ccf',ic:'<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'},
- {id:'bills',n:'Bills',c:'#ffd166',ic:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'},
- {id:'health',n:'Health',c:'#ff8fa3',ic:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>'},
- {id:'fun',n:'Fun',c:'#6fd6e0',ic:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/>'},
- {id:'other',n:'Other',c:'#d2c6e2',ic:'<circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/>'}];
-const PIGGY=`<svg class="piggy" viewBox="0 0 120 100" aria-hidden="true"><g class="coin"><circle cx="59" cy="12" r="9" fill="#ffd166" stroke="#e0a800" stroke-width="2"/><text x="59" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#8a6a00" font-family="Nunito,sans-serif">₹</text></g><path d="M22 56c-9 0-9-11 0-8" stroke="var(--pig2)" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="38" y="78" width="11" height="14" rx="5" fill="var(--pig2)"/><rect x="70" y="78" width="11" height="14" rx="5" fill="var(--pig2)"/><ellipse cx="60" cy="58" rx="40" ry="30" fill="var(--pig)"/><path d="M36 35l-5-15 15 8z" fill="var(--pig2)"/><ellipse cx="100" cy="59" rx="10" ry="9" fill="var(--pig2)"/><circle cx="97" cy="58" r="1.8" fill="#3b2c4f"/><circle cx="103" cy="58" r="1.8" fill="#3b2c4f"/><circle cx="82" cy="48" r="3" fill="#3b2c4f"/><rect x="50" y="30" width="18" height="4" rx="2" fill="#3b2c4f" opacity=".45"/></svg>`;
+ {id:'shopping',n:'Shopping',c:'#f5c542',ic:'<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'},
+ {id:'bills',n:'Bills',c:'#9fb7c9',ic:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'},
+ {id:'health',n:'Health',c:'#5fcfc0',ic:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>'},
+ {id:'fun',n:'Fun',c:'#b5d95a',ic:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/>'},
+ {id:'other',n:'Other',c:'#cfcfc4',ic:'<circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/>'}];
 const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -208,7 +216,7 @@ function moneyHTML(){const M=money(),t=today();
   else{const runs=M.left/M.avg,early=M.days-Math.floor(runs);
     pace=runs<M.days?`<p class="pace bad">At your pace (${rs(M.avg)} a day) money runs out around ${short(addD(t,Math.floor(runs)))}, ${early} day${early===1?'':'s'} before your next allowance.</p>`
      :`<p class="pace good">On track. At your pace (${rs(M.avg)} a day) it lasts until your next allowance.</p>`}
-  return`<section class="card left" aria-label="Money left">${PIGGY}<div class="big"><b class="${M.left<0?'neg':''}">${rs(M.left)} left</b><span>· ${M.days} day${M.days===1?'':'s'} · ${M.left>0?rs(M.perDay)+'/day':'₹0/day'}</span></div>
+  return`<section class="card left" aria-label="Money left"><div class="big"><b class="${M.left<0?'neg':''}">${rs(M.left)} left</b><span>· ${M.days} day${M.days===1?'':'s'} · ${M.left>0?rs(M.perDay)+'/day':'₹0/day'}</span></div>
    <div class="meter"><i class="${M.left<=0?'bad':''}" style="width:${(M.used*100).toFixed(1)}%"></i></div>${pace}
    <p class="note" style="margin:6px 0 0">Allowance ${rs(M.B.amt)} a month · next on ${short(addD(M.end,1))} · spent ${rs(M.spent)} since ${short(M.start)}${M.lent?` · lent out ${rs(M.lent)}`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
 let editBudget=false;
