@@ -281,7 +281,7 @@ function render(){
   const kAmt=keep('amt'),kNote=keep('nt'),kWho=keep('who'),kOwe=keep('oweamt');
   const open=S.owed.filter(o=>!o.paid);
   document.getElementById('app').innerHTML=`
-  <header><div><h1>Expense Tracker</h1><div class="sub">${greet()}! It's ${pd(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div><div class="hright">${syncHTML()}</div></header>
+  <header><div><h1>Expense Tracker</h1><div class="sub">${greet()}! It's ${pd(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div></header>
   ${installHTML()}
   ${nudgeHTML()}
   ${saveOK?'':'<p class="card"><b>This browser isn\'t saving data.</b> Entries will be lost when you close it.</p>'}
