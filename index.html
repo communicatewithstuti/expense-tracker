@@ -2,8 +2,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Expense Tracker</title>
-<meta name="theme-color" content="#f2f2ef">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#111111">
+<meta name="color-scheme" content="dark">
 <meta name="description" content="Log a payment in two taps and see how much allowance is left.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-32.png" sizes="32x32">
@@ -113,9 +113,6 @@ ul.list li{border-bottom:1px solid var(--line)}ul.list li:last-child{border-bott
 .toast:not(:has(button)){padding-right:18px}
 [hidden]{display:none!important}
 /* second look, from Stuti's dark reference: charcoal cards, a pastel gradient money card, light airy type */
-.look{display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
-.look button{min-height:34px;padding:4px 14px;border:0;border-radius:99px;font-size:13px;background:transparent;color:var(--mut)}
-.look button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .hright{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
 :root[data-look=dark]{color-scheme:dark;--bg:#111111;--card:#1c1c1c;--tile:#242424;--ink:#f1f1ee;--mut:#9b9b96;--line:#2c2c2c;--track:#2a2a2a;
  --acc:#e4ebae;--onacc:#161616;--acct:#f1f1ee;--ok:#161616;--okbg:#e4ebae;--warn:#ffb08a;--warnbg:#161616;
@@ -140,6 +137,7 @@ ul.list li{border-bottom:1px solid var(--line)}ul.list li:last-child{border-bott
 :root[data-look=dark] button.pri{background:var(--acc);color:var(--onacc)}
 :root[data-look=dark] button.link{background:none}
 :root[data-look=dark] .left button.link{color:#161616}
+:root[data-look=dark] .left button.pri{background:#161616;color:#e4ebae}
 :root[data-look=dark] .when button.on,:root[data-look=dark] .calgrid button.on{background:var(--acc);color:var(--onacc)}
 :root[data-look=dark] .when button.on small{color:#4d4d47}
 :root[data-look=dark] .calgrid button{background:#2a2a2a}
@@ -151,13 +149,12 @@ ul.list li{border-bottom:1px solid var(--line)}ul.list li:last-child{border-bott
 :root[data-look=dark] .bars li:nth-child(1) .t i{background:#e4ebae}:root[data-look=dark] .bars li:nth-child(2) .t i{background:#cfdcc8}:root[data-look=dark] .bars li:nth-child(3) .t i{background:#cdd0e6}:root[data-look=dark] .bars li:nth-child(4) .t i{background:#f1f1ee}:root[data-look=dark] .bars li:nth-child(n+5) .t i{background:#8f979b}
 :root[data-look=dark] .dot{background:var(--acc);opacity:.8}
 :root[data-look=dark] .toast{background:#f1f1ee;color:#161616}
-:root[data-look=dark] .look button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
 :root[data-look=dark] .flash{animation-name:fld}@keyframes fld{from{background:#e4ebae33}to{background:transparent}}
 details summary{cursor:pointer;font-weight:700}
 .install{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 16px;margin-bottom:16px;font-size:15px}
 @media(prefers-reduced-motion:no-preference){.flash{animation:fl .8s ease}@keyframes fl{from{background:#b4f04666}to{background:transparent}}}
 </style>
-<script>try{const l=localStorage.getItem('exp.look');if(l==='dark'||(!l&&/Demo<\/title>/.test(document.documentElement.innerHTML.slice(0,4000))))document.documentElement.dataset.look='dark'}catch(e){}</script>
+<script>document.documentElement.dataset.look='dark'</script>
 
 <div class="wrap" id="app"></div>
 <div id="modal"></div>
@@ -284,7 +281,7 @@ function render(){
   const kAmt=keep('amt'),kNote=keep('nt'),kWho=keep('who'),kOwe=keep('oweamt');
   const open=S.owed.filter(o=>!o.paid);
   document.getElementById('app').innerHTML=`
-  <header><div><h1>Expense Tracker</h1><div class="sub">${greet()}! It's ${pd(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div><div class="hright">${lookHTML()}${syncHTML()}</div></header>
+  <header><div><h1>Expense Tracker</h1><div class="sub">${greet()}! It's ${pd(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div><div class="hright">${syncHTML()}</div></header>
   ${installHTML()}
   ${nudgeHTML()}
   ${saveOK?'':'<p class="card"><b>This browser isn\'t saving data.</b> Entries will be lost when you close it.</p>'}
@@ -374,7 +371,6 @@ document.addEventListener('click',ev=>{
   if(b.dataset.edate){const v=b.dataset.edate;document.getElementById('ed').value=v;document.getElementById('edlab').textContent=nice(v);document.getElementById('edcal').innerHTML=calHTML(v,v.slice(0,7),'edate');return}
   if(b.dataset.edit){openEdit(b.dataset.edit);return}
   if(b.dataset.paid){const o=S.owed.find(x=>x.id===b.dataset.paid);commit(()=>{const x=S.owed.find(y=>y.id===o.id);x.paid=today()},`${o.name} paid back ${rs(o.amt)}`);return}
-  if(b.dataset.look){setLook(b.dataset.look);render();return}
   const a=b.dataset.act;
   if(a==='undo'&&undoS){const u=undoS;commit(()=>{S=u},'Undone',false)}
   if(a==='close')closeSheet();
@@ -441,13 +437,6 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ask the phone not to clear this app's data when space runs low */
 navigator.storage?.persist?.().catch(()=>{});
-
-/* Light / Dark look switch, remembered on this device */
-function curLook(){return document.documentElement.dataset.look==='dark'?'dark':'light'}
-function lookHTML(){const l=curLook();return`<div class="look" role="group" aria-label="Look"><button type="button" data-look="light" aria-pressed="${l==='light'}">Light</button><button type="button" data-look="dark" aria-pressed="${l==='dark'}">Dark</button></div>`}
-function setLook(l){if(l==='dark')document.documentElement.dataset.look='dark';else delete document.documentElement.dataset.look;try{localStorage.setItem('exp.look',l)}catch(e){}
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=l==='dark'?'#111111':'#f2f2ef'}
-setLook(curLook());
 
 render();connect();
 }
