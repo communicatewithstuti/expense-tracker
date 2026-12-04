@@ -253,7 +253,7 @@ function money(){const B=S.budget;if(!B)return null;const t=today(),P=period(t,B
   /* pace uses everyday spending only: rent, mess and bills are one-off monthly payments */
   const from=B.since&&B.since>start?B.since:start,daily=sum(S.entries.filter(e=>inP(e.date)&&e.date>=from&&e.cat!=='rent'&&e.cat!=='bills'));
   const el=Math.max(1,diff(t,from)+1),avg=daily/el;
-  return{B,amt,start,end:P.end,spent,lent,left,days,perDay:left/days,avg,used:Math.min(1,Math.max(0,(amt-left)/Math.max(amt,1)))}}
+  return{B,amt,start,end:P.end,spent,lent,left,days,perDay:left/days,avg,used:Math.min(1,Math.max(0,(B.amt-left)/Math.max(B.amt,1))),gone:Math.max(0,B.amt-left)}}
 
 function moneyHTML(){const M=money(),t=today();
   if(!M||editBudget)return`<section class="card left"><h2>${M?'Change your allowance':'How much pocket money do you get each month?'}</h2>
@@ -262,13 +262,13 @@ function moneyHTML(){const M=money(),t=today();
    <div style="flex:0 0 auto" class="row"><button class="pri" type="submit">${M?'Save':'Start'}</button>${M?'<button type="button" data-act="cancelbud">Cancel</button>':''}</div></form></section>`;
   let pace;
   if(M.left<=0)pace=`<p class="pace bad">You've spent ${rs(-M.left)} more than this month's allowance.</p>`;
-  else if(M.avg===0)pace=`<p class="pace">No everyday spending yet. Spend ${rs(M.perDay)} a day or less and it lasts until ${short(M.end)}.</p>`;
+  else if(M.avg===0)pace='';
   else{const runs=M.left/M.avg,early=M.days-Math.floor(runs);
     pace=runs<M.days?`<p class="pace bad">At your pace (${rs(M.avg)} a day) money runs out around ${short(addD(t,Math.floor(runs)))}, ${early} day${early===1?'':'s'} before the month ends.</p>`
      :`<p class="pace good">On track. At your pace (${rs(M.avg)} a day) it lasts the whole month.</p>`}
   return`<section class="card left" aria-label="Money left"><div class="big"><b class="${M.left<0?'neg':''}">${rs(M.left)} left</b><span>· ${M.days} day${M.days===1?'':'s'} · ${M.left>0?rs(M.perDay)+'/day':'₹0/day'}</span></div>
    <div class="meter"><i class="${M.left<=0?'bad':''}" style="width:${(M.used*100).toFixed(1)}%"></i></div>${pace}
-   <p class="note" style="margin:6px 0 0">Allowance ${rs(M.B.amt)} a month · spent ${rs(M.spent)} since ${short(M.start)}${M.lent?` · lent out ${rs(M.lent)}`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
+   <p class="note" style="margin:6px 0 0">${rs(M.gone)} used of ${rs(M.B.amt)}${M.lent?` · ${rs(M.lent)} lent out`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
 let editBudget=false,tab='add';
 
 function syncHTML(){const L={ok:'<b>✓</b> Saved to your Claude account, on every device',connecting:'Connecting to your Claude account…',slow:'Can\'t reach your Claude account right now. Saving on this device.',
