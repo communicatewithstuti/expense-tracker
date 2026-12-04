@@ -233,8 +233,8 @@ function toast(msg,undo){const el=document.getElementById('toast');el.innerHTML=
 
 /* ---------- money left: a monthly allowance that renews on its day ---------- */
 const payday=(y,m,day)=>new Date(y,m,Math.min(day,new Date(y,m+1,0).getDate()));
-function period(t,B){const d=pd(t);let p=payday(d.getFullYear(),d.getMonth(),B.day);if(pd(t)<p)p=payday(d.getFullYear(),d.getMonth()-1,B.day);
-  const n=payday(p.getFullYear(),p.getMonth()+1,B.day);n.setDate(n.getDate()-1);return{start:ds(p),end:ds(n)}}
+function period(t,B){const d=pd(t);let p=payday(d.getFullYear(),d.getMonth(),1);
+  const n=payday(p.getFullYear(),p.getMonth()+1,1);n.setDate(n.getDate()-1);return{start:ds(p),end:ds(n)}}
 function money(){const B=S.budget;if(!B)return null;const t=today(),P=period(t,B);
   let start=P.start,amt=B.amt;
   if(B.first&&B.first.start>=P.start&&B.first.start<=P.end){start=B.first.start;amt=B.first.amt}
@@ -250,9 +250,8 @@ function money(){const B=S.budget;if(!B)return null;const t=today(),P=period(t,B
 
 function moneyHTML(){const M=money(),t=today();
   if(!M||editBudget)return`<section class="card left"><h2>${M?'Change your allowance':'How much pocket money do you get each month?'}</h2>
-   <p class="note" style="margin-top:0">The tracker shows what's left until your next allowance, and starts again by itself every month.</p>
+   <p class="note" style="margin-top:0">The tracker shows what's left for the rest of the month, and starts again by itself on the 1st.</p>
    <form id="budf" class="row"><div><label for="bamt">Monthly allowance (₹)</label><input id="bamt" inputmode="decimal" placeholder="5000" value="${M?M.B.amt/100:''}"></div>
-   <div><label for="bday">It comes on day</label><select id="bday">${Array.from({length:28},(_,i)=>`<option value="${i+1}" ${(M?M.B.day:1)===i+1?'selected':''}>${i+1}${i===0?' (1st of the month)':''}</option>`).join('')}</select></div>
    <div><label for="bnow">Left right now (optional)</label><input id="bnow" inputmode="decimal" placeholder="Leave blank if it just came"></div>
    <div style="flex:0 0 auto" class="row"><button class="pri" type="submit">${M?'Save':'Start'}</button>${M?'<button type="button" data-act="cancelbud">Cancel</button>':''}</div></form>
    <p class="note">Fill in “left right now” if you're starting partway through the month, so this month's number is right.</p></section>`;
@@ -260,11 +259,11 @@ function moneyHTML(){const M=money(),t=today();
   if(M.left<=0)pace=`<p class="pace bad">You've spent ${rs(-M.left)} more than this month's allowance.</p>`;
   else if(M.avg===0)pace=`<p class="pace">No everyday spending yet. Spend ${rs(M.perDay)} a day or less and it lasts until ${short(M.end)}.</p>`;
   else{const runs=M.left/M.avg,early=M.days-Math.floor(runs);
-    pace=runs<M.days?`<p class="pace bad">At your pace (${rs(M.avg)} a day) money runs out around ${short(addD(t,Math.floor(runs)))}, ${early} day${early===1?'':'s'} before your next allowance.</p>`
-     :`<p class="pace good">On track. At your pace (${rs(M.avg)} a day) it lasts until your next allowance.</p>`}
+    pace=runs<M.days?`<p class="pace bad">At your pace (${rs(M.avg)} a day) money runs out around ${short(addD(t,Math.floor(runs)))}, ${early} day${early===1?'':'s'} before the month ends.</p>`
+     :`<p class="pace good">On track. At your pace (${rs(M.avg)} a day) it lasts the whole month.</p>`}
   return`<section class="card left" aria-label="Money left"><div class="big"><b class="${M.left<0?'neg':''}">${rs(M.left)} left</b><span>· ${M.days} day${M.days===1?'':'s'} · ${M.left>0?rs(M.perDay)+'/day':'₹0/day'}</span></div>
    <div class="meter"><i class="${M.left<=0?'bad':''}" style="width:${(M.used*100).toFixed(1)}%"></i></div>${pace}
-   <p class="note" style="margin:6px 0 0">Allowance ${rs(M.B.amt)} a month · next on ${short(addD(M.end,1))} · spent ${rs(M.spent)} since ${short(M.start)}${M.lent?` · lent out ${rs(M.lent)}`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
+   <p class="note" style="margin:6px 0 0">Allowance ${rs(M.B.amt)} a month · spent ${rs(M.spent)} since ${short(M.start)}${M.lent?` · lent out ${rs(M.lent)}`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
 let editBudget=false;
 
 function syncHTML(){const L={ok:'<b>✓</b> Saved to your Claude account, on every device',connecting:'Connecting to your Claude account…',slow:'Can\'t reach your Claude account right now. Saving on this device.',
@@ -347,9 +346,9 @@ function openEdit(id){const e=S.entries.find(x=>x.id===id);if(!e)return;const M=
 const closeSheet=()=>document.getElementById('modal').innerHTML='';
 
 document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,t=today();
-  if(f.id==='budf'){const a=paise(f.querySelector('#bamt').value),day=+f.querySelector('#bday').value||1,nowv=f.querySelector('#bnow').value.trim();if(!a){toast('Enter your monthly allowance');return}
+  if(f.id==='budf'){const a=paise(f.querySelector('#bamt').value),day=1,nowv=f.querySelector('#bnow').value.trim();if(!a){toast('Enter your monthly allowance');return}
     const now=nowv?paise(nowv):null;if(nowv&&now==null){toast('“Left right now” should be an amount');return}
-    editBudget=false;commit(()=>{const prev=S.budget;S.budget={amt:a,day,since:prev?.since||t,first:now!=null?{start:t,amt:now+sum(S.entries.filter(e=>e.date>=t))+sum(S.owed.filter(o=>!o.paid&&o.date>=t))}:(prev&&prev.day===day?prev.first||null:null)}},`Allowance ${rs(a)} a month, on day ${day}`)}
+    editBudget=false;commit(()=>{const prev=S.budget;S.budget={amt:a,day,since:prev?.since||t,first:now!=null?{start:t,amt:now+sum(S.entries.filter(e=>e.date>=t))+sum(S.owed.filter(o=>!o.paid&&o.date>=t))}:(prev&&prev.day===day?prev.first||null:null)}},`Allowance ${rs(a)} a month`)}
   if(f.id==='owef'){const n=f.querySelector('#who').value.trim(),a=paise(f.querySelector('#oweamt').value);if(!n||!a){toast('Enter a name and an amount');return}
     f.querySelector('#who').value='';f.querySelector('#oweamt').value='';commit(()=>S.owed.push({id:uid(),name:n,amt:a,date:t,paid:null}),`${n} owes you ${rs(a)}`)}
   if(f.id==='editf'){const id=f.querySelector('[data-id]').dataset.id,a=paise(f.querySelector('#ea').value),d=f.querySelector('#ed').value;if(!a){toast('Enter an amount');return}
