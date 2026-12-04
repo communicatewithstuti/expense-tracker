@@ -146,6 +146,13 @@ html .ghd{all:unset;box-sizing:border-box;display:flex;justify-content:space-bet
 :root[data-look=dark] .mcal button.dc.on{background:var(--acc);color:#161616}:root[data-look=dark] .mcal button.dc.on small{color:#161616}
 :root[data-look=dark] .mcal button.dc:disabled{opacity:.3;cursor:default}
 .dayd{margin-top:10px}
+.bars li{display:block}
+:root[data-look=dark] button.catrow{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:44px;padding:4px 0;background:none;border:0;border-radius:10px;color:var(--ink);font-size:14px;font-weight:500;text-align:left}
+.catrow .amt{min-width:5.6em}
+.catrow .amt::after{content:"✎";margin-left:8px;color:var(--acc);font-weight:400}
+.arow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px;align-items:center}
+.arow label{margin:0;font-size:15px;color:var(--ink);font-weight:600}.arow label .note{display:block;font-weight:400}
+.amtin{display:flex;align-items:center;gap:6px}.amtin span{color:var(--mut);font-weight:700}.amtin input{text-align:right;font-weight:700}
 :root[data-look=dark] .mcal .calgrid button.dc::after{content:none}
 .tdh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .rhd{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}.rhd b{font-size:17px}.rhd .amt{font-size:17px}
@@ -350,7 +357,7 @@ function render(){
    </section>
   </div><div>
    <section class="card"><div class="tot"><div><b>${rs(sum(S.entries.filter(e=>e.date===t)))}</b><span>spent today</span></div><div><b>${rs(sum(mon))}</b><span>spent in ${monName}</span></div></div>
-    ${by.length?`<ul class="bars" aria-label="${monName} by category">${by.map(c=>`<li style="--c:${c.c}"><span>${c.n}</span><span class="t"><i style="width:${Math.max(2,c.v/max*100)}%"></i></span><span class="amt">${rs(c.v)}</span></li>`).join('')}</ul>`:''}
+    ${by.length?`<ul class="bars" aria-label="${monName} by category">${by.map(c=>`<li style="--c:${c.c}"><button type="button" class="catrow" data-catedit="${c.id}" aria-label="${c.n} ${rs(c.v)}, change amounts"><span>${c.n}</span><span class="t"><i style="width:${Math.max(2,c.v/max*100)}%"></i></span><span class="amt">${rs(c.v)}</span></button></li>`).join('')}</ul>`:''}
    </section>
    <section class="card" id="bk"><h2>Backup</h2>
     <p class="note" style="margin-top:0">Your expenses live on this phone. Send a copy to your own WhatsApp chat or email so a lost or new phone doesn't mean starting again. Last backup: <b>${ago(getN(LB))}</b>.</p>
@@ -407,6 +414,12 @@ function savingsHTML(){const t=today(),m=t.slice(0,7),tot=sum(S.saves),thisM=sum
      <form class="row gadd" data-g="${g.id}"><div><input inputmode="decimal" placeholder="Amount (₹)" aria-label="Amount for ${esc(g.name)}" value="${esc(document.querySelector(`.gadd[data-g="${g.id}"] input`)?.value||'')}"></div><div style="flex:0 0 auto" class="row"><button class="pri" type="submit" name="add">Add</button><button type="submit" name="out">Take out</button></div></form></section>`}).join('')}
   <section class="card"><h2>${S.goals.length?'New goal':'Start saving'}</h2>
    <form id="goalf" class="row"><div><label for="gn">What for?</label><input id="gn" maxlength="30" placeholder="Trip to Goa, new phone…" value="${esc(document.getElementById('gn')?.value||'')}"></div><div><label for="gt">Target (₹, optional)</label><input id="gt" inputmode="decimal" placeholder="10000" value="${esc(document.getElementById('gt')?.value||'')}"></div><div style="flex:0 0 auto"><button class="pri" type="submit">Create</button></div></form></section>`}
+/* tap a category total to change the amounts of this month's expenses in it (amounts only) */
+function openCatEdit(cid){const m=today().slice(0,7),c=CAT[cid]||CAT.other,es=S.entries.filter(e=>e.cat===cid&&e.date.slice(0,7)===m).sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);if(!es.length)return;
+  const M=document.getElementById('modal');
+  M.innerHTML=`<div class="overlay" data-close><form class="sheet" id="catf" role="dialog" aria-label="Change ${c.n} amounts"><h2>${c.n}</h2>
+   ${es.map(e=>`<div class="arow"><label for="ca-${e.id}">${nice(e.date)}${e.note?` <span class="note">${esc(e.note)}</span>`:''}</label><div class="amtin"><span aria-hidden="true">₹</span><input id="ca-${e.id}" data-eid="${e.id}" inputmode="decimal" value="${e.amt/100}" aria-label="Amount for ${nice(e.date)}${e.note?' '+esc(e.note):''}"></div></div>`).join('')}
+   <div class="row" style="margin-top:6px"><button class="pri" type="submit">Save</button><button type="button" data-act="close">Cancel</button></div></form></div>`}
 function openGoal(id){const g=S.goals.find(x=>x.id===id);if(!g)return;const M=document.getElementById('modal');
   M.innerHTML=`<div class="overlay" data-close><form class="sheet" id="goaled" data-id="${g.id}" role="dialog" aria-label="Edit goal"><h2>Edit goal</h2>
    <div><label for="ggn">Name</label><input id="ggn" maxlength="30" value="${esc(g.name)}"></div>
@@ -505,6 +518,9 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,t=
     commit(()=>S.saves.push({id:uid(),goal:g.id,amt:out?-a:a,date:t,t:Date.now()}),out?`Took ${rs(a)} out of ${g.name}`:`${rs(a)} added to ${g.name}`);return}
   if(f.id==='owef'){const n=f.querySelector('#who').value.trim(),a=paise(f.querySelector('#oweamt').value),out=subOut(ev,f);if(!n||!a){toast('Enter a name and an amount');return}
     f.querySelector('#who').value='';f.querySelector('#oweamt').value='';commit(()=>S.owed.push({id:uid(),name:n.slice(0,30),amt:a,date:t,paid:null,dir:out?'out':'in'}),out?`You owe ${n} ${rs(a)}`:`${n} owes you ${rs(a)}`)}
+  if(f.id==='catf'){const ch=[];for(const i of f.querySelectorAll('input[data-eid]')){const a=paise(i.value);if(!a){toast('Each amount needs to be a number above 0');i.focus();return}ch.push([i.dataset.eid,a])}
+    const n=ch.filter(([id,a])=>{const e=S.entries.find(x=>x.id===id);return e&&e.amt!==a}).length;closeSheet();if(!n)return;
+    commit(()=>{for(const [id,a] of ch){const e=S.entries.find(x=>x.id===id);if(e)e.amt=a}},`${n} amount${n===1?'':'s'} changed`);return}
   if(f.id==='editf'){const id=f.querySelector('[data-id]').dataset.id,a=paise(f.querySelector('#ea').value),d=f.querySelector('#ed').value;if(!a){toast('Enter an amount');return}
     closeSheet();commit(()=>{const e=S.entries.find(x=>x.id===id);if(e)Object.assign(e,{amt:a,cat:f.querySelector('#ec').value,note:f.querySelector('#en').value.trim(),date:d&&d<=t?d:e.date})},'Expense updated')}
 });
@@ -526,6 +542,7 @@ document.addEventListener('click',ev=>{
   if(b.dataset.edate){const v=b.dataset.edate;document.getElementById('ed').value=v;document.getElementById('edlab').textContent=nice(v);document.getElementById('edcal').innerHTML=calHTML(v,v.slice(0,7),'edate');return}
   if(b.dataset.edit){openEdit(b.dataset.edit);return}
   if(b.dataset.goal){openGoal(b.dataset.goal);return}
+  if(b.dataset.catedit){openCatEdit(b.dataset.catedit);return}
   if(b.dataset.wper){welPer=b.dataset.wper;render();return}
   if(b.dataset.mcal){const m=b.dataset.mcal;repOpen=repOpen===m?null:m;repDay=m===today().slice(0,7)?today():null;render();return}
   if(b.dataset.rday){repDay=b.dataset.rday;render();return}
