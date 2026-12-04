@@ -112,6 +112,13 @@ ul.list li{border-bottom:1px solid var(--line)}ul.list li:last-child{border-bott
 .toast button{min-height:36px;background:var(--acc);color:var(--onacc);border:0;border-radius:99px}
 .toast:not(:has(button)){padding-right:18px}
 [hidden]{display:none!important}
+.histtab{max-width:640px;margin:0 auto}
+.wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;padding:5px;border-radius:99px;background:#1c1c1cf0;border:1px solid #2e2e2e;box-shadow:0 10px 30px #00000080;z-index:8;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html .tabs button.tb{min-height:48px;min-width:120px;padding:6px 20px;border-radius:99px;border:0;background:transparent;color:var(--mut);font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center}
+html .tabs button.tb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html .tabs button.tb[aria-current=page]{background:var(--acc);color:var(--onacc)}
 /* second look, from Stuti's dark reference: charcoal cards, a pastel gradient money card, light airy type */
 .hright{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
 :root[data-look=dark]{color-scheme:dark;--bg:#111111;--card:#1c1c1c;--tile:#242424;--ink:#f1f1ee;--mut:#9b9b96;--line:#2c2c2c;--track:#2a2a2a;
@@ -250,11 +257,9 @@ function money(){const B=S.budget;if(!B)return null;const t=today(),P=period(t,B
 
 function moneyHTML(){const M=money(),t=today();
   if(!M||editBudget)return`<section class="card left"><h2>${M?'Change your allowance':'How much pocket money do you get each month?'}</h2>
-   <p class="note" style="margin-top:0">The tracker shows what's left for the rest of the month, and starts again by itself on the 1st.</p>
    <form id="budf" class="row"><div><label for="bamt">Monthly allowance (₹)</label><input id="bamt" inputmode="decimal" placeholder="5000" value="${M?M.B.amt/100:''}"></div>
    <div><label for="bnow">Left right now (optional)</label><input id="bnow" inputmode="decimal" placeholder="e.g. 3200"></div>
-   <div style="flex:0 0 auto" class="row"><button class="pri" type="submit">${M?'Save':'Start'}</button>${M?'<button type="button" data-act="cancelbud">Cancel</button>':''}</div></form>
-   <p class="note">Only fill in “left right now” if part of this month’s money is already spent.</p></section>`;
+   <div style="flex:0 0 auto" class="row"><button class="pri" type="submit">${M?'Save':'Start'}</button>${M?'<button type="button" data-act="cancelbud">Cancel</button>':''}</div></form></section>`;
   let pace;
   if(M.left<=0)pace=`<p class="pace bad">You've spent ${rs(-M.left)} more than this month's allowance.</p>`;
   else if(M.avg===0)pace=`<p class="pace">No everyday spending yet. Spend ${rs(M.perDay)} a day or less and it lasts until ${short(M.end)}.</p>`;
@@ -264,7 +269,7 @@ function moneyHTML(){const M=money(),t=today();
   return`<section class="card left" aria-label="Money left"><div class="big"><b class="${M.left<0?'neg':''}">${rs(M.left)} left</b><span>· ${M.days} day${M.days===1?'':'s'} · ${M.left>0?rs(M.perDay)+'/day':'₹0/day'}</span></div>
    <div class="meter"><i class="${M.left<=0?'bad':''}" style="width:${(M.used*100).toFixed(1)}%"></i></div>${pace}
    <p class="note" style="margin:6px 0 0">Allowance ${rs(M.B.amt)} a month · spent ${rs(M.spent)} since ${short(M.start)}${M.lent?` · lent out ${rs(M.lent)}`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
-let editBudget=false;
+let editBudget=false,tab='add';
 
 function syncHTML(){const L={ok:'<b>✓</b> Saved to your Claude account, on every device',connecting:'Connecting to your Claude account…',slow:'Can\'t reach your Claude account right now. Saving on this device.',
   local:'Saved on this phone · last backup '+ago(getN(LB)),full:'Your account storage is full. Saving on this device only.',demo:'Demo copy with sample data, separate from your real data.'};
@@ -284,7 +289,7 @@ function render(){
   ${installHTML()}
   ${nudgeHTML()}
   ${saveOK?'':'<p class="card"><b>This browser isn\'t saving data.</b> Entries will be lost when you close it.</p>'}
-  ${moneyHTML()}
+  <div ${tab==="add"?"":"hidden"}>${moneyHTML()}
   <div class="grid"><div>
    <section class="card" aria-labelledby="addh"><h2 id="addh">What did you spend?</h2>
     <label for="amt">Amount</label>
@@ -302,10 +307,6 @@ function render(){
    <section class="card"><div class="tot"><div><b>${rs(sum(S.entries.filter(e=>e.date===t)))}</b><span>spent today</span></div><div><b>${rs(sum(mon))}</b><span>spent in ${monName}</span></div></div>
     ${by.length?`<ul class="bars" aria-label="${monName} by category">${by.map(c=>`<li style="--c:${c.c}"><span>${c.n}</span><span class="t"><i style="width:${Math.max(2,c.v/max*100)}%"></i></span><span class="amt">${rs(c.v)}</span></li>`).join('')}</ul>`:''}
    </section>
-   <section class="card"><h2>Where your money went</h2>
-    ${days.length?`<p class="note" style="margin-top:0">Tap an expense to change or delete it.</p>`+days.map(g=>`<div class="day"><span>${nice(g.d)}</span><span class="amt">${rs(daySum(g.d))}</span></div><ul class="list">${g.a.map(e=>{const c=CAT[e.cat]||CAT.other;return`<li class="${e.id===lastAdded?'flash':''}"><button class="ent" data-edit="${e.id}"><span class="what"><span class="dot" style="--c:${c.c}"></span>${c.n}${e.note?`<small>${esc(e.note)}</small>`:''}</span><span class="amt">${rs(e.amt)}</span></button></li>`}).join('')}</ul>`).join(''):'<p class="note">No expenses yet. Type an amount and tap a category.</p>'}
-    ${list.length>shown?`<p><button type="button" data-act="more">Show older</button></p>`:''}
-   </section>
    <section class="card" id="bk"><h2>Backup</h2>
     <p class="note" style="margin-top:0">Your expenses live on this phone. Send a copy to your own WhatsApp chat or email so a lost or new phone doesn't mean starting again. Last backup: <b>${ago(getN(LB))}</b>.</p>
     <div class="row"><button class="pri" type="button" data-act="send">${canSend()?'Send backup to myself':'Download backup'}</button>${canSend()?'<button type="button" data-act="backup">Download instead</button>':''}</div>
@@ -313,7 +314,14 @@ function render(){
     <p class="note" style="margin:6px 0 0">On iPhone, first open the file in WhatsApp or Mail and choose <b>Save to Files</b>, then pick it here.</p>
     ${pendRestore?`<div class="row" style="margin-top:8px"><button class="pri" data-act="restoreok">Replace my data with the backup (${pendRestore.entries.length} expenses)</button><button data-act="restorecancel">Cancel</button></div>`:''}
    </details></section>
-  </div></div>`;
+  </div></div></div>
+  <div class="histtab" ${tab==="history"?"":"hidden"}>
+   <section class="card"><h2>Where your money went</h2>
+    ${days.length?`<p class="note" style="margin-top:0">Tap an expense to change or delete it.</p>`+days.map(g=>`<div class="day"><span>${nice(g.d)}</span><span class="amt">${rs(daySum(g.d))}</span></div><ul class="list">${g.a.map(e=>{const c=CAT[e.cat]||CAT.other;return`<li class="${e.id===lastAdded?'flash':''}"><button class="ent" data-edit="${e.id}"><span class="what"><span class="dot" style="--c:${c.c}"></span>${c.n}${e.note?`<small>${esc(e.note)}</small>`:''}</span><span class="amt">${rs(e.amt)}</span></button></li>`}).join('')}</ul>`).join(''):'<p class="note">No expenses yet. Type an amount and tap a category.</p>'}
+    ${list.length>shown?`<p><button type="button" data-act="more">Show older</button></p>`:''}
+   </section>
+  </div>
+  <nav class="tabs" aria-label="Sections"><button type="button" class="tb" data-tab="add" ${tab==="add"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button><button type="button" class="tb" data-tab="history" ${tab==="history"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button></nav>`;
   lastAdded=null;
 }
 const whenDate=()=>pickDate&&pickDate<=today()?pickDate:today();
@@ -370,6 +378,7 @@ document.addEventListener('click',ev=>{
   if(b.dataset.edate){const v=b.dataset.edate;document.getElementById('ed').value=v;document.getElementById('edlab').textContent=nice(v);document.getElementById('edcal').innerHTML=calHTML(v,v.slice(0,7),'edate');return}
   if(b.dataset.edit){openEdit(b.dataset.edit);return}
   if(b.dataset.paid){const o=S.owed.find(x=>x.id===b.dataset.paid);commit(()=>{const x=S.owed.find(y=>y.id===o.id);x.paid=today()},`${o.name} paid back ${rs(o.amt)}`);return}
+  if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
   const a=b.dataset.act;
   if(a==='undo'&&undoS){const u=undoS;commit(()=>{S=u},'Undone',false)}
   if(a==='close')closeSheet();
