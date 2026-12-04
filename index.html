@@ -125,6 +125,18 @@ html .ghd{all:unset;box-sizing:border-box;display:flex;justify-content:space-bet
 .cur .mb i{background:var(--acc)}
 .mv{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}.ml{font-size:12px;color:var(--mut);font-weight:600}
 .rep{padding:14px 0;border-top:1px solid var(--line)}.rep:first-of-type{border-top:0;padding-top:4px}
+:root[data-look=dark] button.rhd{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:10px;background:none;border:0;padding:0;min-height:0;color:var(--ink);text-align:left;font-weight:400;cursor:pointer}
+.chev{display:inline-block;margin-left:6px;color:var(--acc);font-size:14px}
+.mcal{margin-top:12px;padding:10px;border-radius:16px;background:#161616;border:1px solid var(--line)}
+:root[data-look=dark] .mcal button.dc{min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0;border-radius:12px;border:0;background:transparent;color:var(--mut);font-size:14px;font-weight:600}
+:root[data-look=dark] .mcal button.dc small{font-size:10.5px;font-weight:700;color:var(--acc);min-height:13px;line-height:13px}
+:root[data-look=dark] .mcal button.dc.has{background:#262626;color:var(--ink)}
+:root[data-look=dark] .mcal button.dc.td{box-shadow:inset 0 0 0 2px #3a3a3a}
+:root[data-look=dark] .mcal button.dc.on{background:var(--acc);color:#161616}:root[data-look=dark] .mcal button.dc.on small{color:#161616}
+:root[data-look=dark] .mcal button.dc:disabled{opacity:.3;cursor:default}
+.dayd{margin-top:10px}
+:root[data-look=dark] .mcal .calgrid button.dc::after{content:none}
+.tdh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .rhd{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}.rhd b{font-size:17px}.rhd .amt{font-size:17px}
 .badge{display:inline-block;padding:3px 12px;border-radius:99px;font-size:13px;font-weight:700;background:var(--tile);color:var(--ink)}
 .badge.good{background:var(--acc);color:#161616}.badge.warn{background:#3b2a1d;color:#ffb08a}.badge.bad{background:#ffb08a;color:#161616}
@@ -304,6 +316,7 @@ function render(){
   const keep=id=>document.getElementById(id)?.value||'';
   const kAmt=keep('amt'),kNote=keep('nt'),kWho=keep('who'),kOwe=keep('oweamt');
   const open=S.owed.filter(o=>!o.paid);
+  const todayEs=S.entries.filter(e=>e.date===t).sort((a,b)=>b.t-a.t);
   document.getElementById('app').innerHTML=`
   <header><div><h1>Expense Tracker</h1><div class="sub">${greet()}! It's ${pd(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div></header>
   ${installHTML()}
@@ -337,13 +350,12 @@ function render(){
   </div></div></div>
   <div class="histtab" ${tab==="history"?"":"hidden"}>
 ${analyticsHTML()}
-   <section class="card"><h2>Where your money went</h2>
-    ${days.length?`<p class="note" style="margin-top:0">Tap an expense to change or delete it.</p>`+days.map(g=>`<div class="day"><span>${nice(g.d)}</span><span class="amt">${rs(daySum(g.d))}</span></div><ul class="list">${g.a.map(e=>{const c=CAT[e.cat]||CAT.other;return`<li class="${e.id===lastAdded?'flash':''}"><button class="ent" data-edit="${e.id}"><span class="what"><span class="dot" style="--c:${c.c}"></span>${c.n}${e.note?`<small>${esc(e.note)}</small>`:''}</span><span class="amt">${rs(e.amt)}</span></button></li>`}).join('')}</ul>`).join(''):'<p class="note">No expenses yet. Type an amount and tap a category.</p>'}
-    ${list.length>shown?`<p><button type="button" data-act="more">Show older</button></p>`:''}
+   <section class="card"><h2 class="tdh"><span>Today</span>${todayEs.length?`<span class="amt">${rs(sum(todayEs))}</span>`:''}</h2>
+    ${todayEs.length?`<ul class="list">${todayEs.map(entHTML).join('')}</ul>`:'<p class="note" style="margin:0">Nothing spent today yet.</p>'}
    </section>
   </div>
   <div class="savtab" ${tab==="savings"?"":"hidden"}>${savingsHTML()}</div>
-  <nav class="tabs" aria-label="Sections"><button type="button" class="tb" data-tab="add" ${tab==="add"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button><button type="button" class="tb" data-tab="history" ${tab==="history"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button><button type="button" class="tb" data-tab="savings" ${tab==="savings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Savings</button></nav>`;
+  <nav class="tabs" aria-label="Sections"><button type="button" class="tb" data-tab="add" ${tab==="add"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button><button type="button" class="tb" data-tab="savings" ${tab==="savings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Savings</button><button type="button" class="tb" data-tab="history" ${tab==="history"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button></nav>`;
   lastAdded=null;
 }
 
@@ -365,6 +377,21 @@ function openGoal(id){const g=S.goals.find(x=>x.id===id);if(!g)return;const M=do
    <div><label for="ggt">Target (₹, optional)</label><input id="ggt" inputmode="decimal" value="${g.target?g.target/100:''}"></div>
    <div class="row"><button class="pri" type="submit">Save</button><button type="button" data-act="delgoal" data-id="${g.id}">Delete goal</button><button type="button" data-act="close">Cancel</button></div></form></div>`;
   M.querySelector('#ggn').focus()}
+
+
+/* one expense row, shared by the History list and the month calendar */
+const entHTML=e=>{const c=CAT[e.cat]||CAT.other;return`<li class="${e.id===lastAdded?'flash':''}"><button class="ent" data-edit="${e.id}"><span class="what"><span class="dot" style="--c:${c.c}"></span>${c.n}${e.note?`<small>${esc(e.note)}</small>`:''}</span><span class="amt">${rs(e.amt)}</span></button></li>`};
+/* tap a month's report to open its calendar: each date shows what was spent, tap one to list it */
+let repOpen=null,repDay=null;
+function monthCalHTML(m){const t=today(),[Y,M]=m.split('-').map(Number),first=new Date(Y,M-1,1),n=new Date(Y,M,0).getDate(),lead=(first.getDay()+6)%7,by={};
+  for(const e of S.entries)if(e.date.slice(0,7)===m)by[e.date]=(by[e.date]||0)+e.amt;
+  let cells=['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>`<span class="wd" aria-hidden="true">${d}</span>`).join('')+'<span></span>'.repeat(lead);
+  for(let d=1;d<=n;d++){const v=`${m}-${pad(d)}`,a=by[v]||0;
+    cells+=`<button type="button" class="dc ${a?'has':''} ${v===repDay?'on':''} ${v===t?'td':''}" data-rday="${v}" ${v>t?'disabled':''} aria-pressed="${v===repDay}" aria-label="${pd(v).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}, ${a?rs(a):'nothing spent'}"><span>${d}</span><small>${a?kRs(a):''}</small></button>`}
+  let det='<p class="note" style="margin:10px 2px 0">Tap a date to see what you spent.</p>';
+  if(repDay&&repDay.slice(0,7)===m){const es=S.entries.filter(e=>e.date===repDay).sort((a,b)=>b.t-a.t);
+    det=`<div class="dayd"><div class="day"><span>${nice(repDay)}</span><span class="amt">${rs(sum(es))}</span></div>${es.length?`<ul class="list">${es.map(entHTML).join('')}</ul>`:'<p class="note" style="margin:8px 4px 0">Nothing spent this day.</p>'}</div>`}
+  return`<div class="mcal"><div class="calgrid">${cells}</div>${det}</div>`}
 
 /* ---------- monthly analytics for the History tab ---------- */
 const monthTot=m=>sum(S.entries.filter(e=>e.date.slice(0,7)===m));
@@ -393,9 +420,9 @@ function analyticsHTML(){if(!S.entries.length)return'';const t=today(),cur=t.sli
       if(dn&&dn.d<0&&cls!=='bad'&&cls!=='warn')notes.push(`${CAT[dn.c]?.n||'Other'} went down ${rs(-dn.d)}`)}
     const top=Object.entries(catTot(es.filter(e=>e.cat!=='rent'&&e.cat!=='bills'))).sort((x,y)=>y[1]-x[1])[0];if(top)notes.unshift(`Biggest everyday spend: ${CAT[top[0]]?.n||'Other'} (${rs(top[1])})`);
     if(B&&!isCur&&B.since&&m>=B.since.slice(0,7))notes.push(tot<=B.amt?`Stayed ${rs(B.amt-tot)} under your allowance`:`Went ${rs(tot-B.amt)} over your allowance`);
-    return`<div class="rep"><div class="rhd"><b>${mName(m)}${isCur?' <span class="note">so far</span>':''}</b><span class="amt">${rs(tot)}</span></div>
-     <span class="badge ${cls}">${badge}</span><p class="rline">${line}</p>${notes.length?`<ul class="rnotes">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}</div>`}).join('');
-  return chart+`<section class="card"><h2>How each month went</h2>${reps}</section>`}
+    return`<div class="rep"><button type="button" class="rhd" data-mcal="${m}" aria-expanded="${repOpen===m}"><b>${mName(m)}${isCur?' <span class="note">so far</span>':''}</b><span class="amt">${rs(tot)}<span class="chev" aria-hidden="true">${repOpen===m?'▲':'▼'}</span></span></button>
+     <span class="badge ${cls}">${badge}</span><p class="rline">${line}</p>${notes.length?`<ul class="rnotes">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}${repOpen===m?monthCalHTML(m):''}</div>`}).join('');
+  return chart+`<section class="card"><h2>How each month went</h2><p class="note" style="margin:-6px 0 6px">Tap a month to see each day.</p>${reps}</section>`}
 const whenDate=()=>pickDate&&pickDate<=today()?pickDate:today();
 /* date picker: Today and Yesterday shortcuts, plus a month calendar for any other day */
 let calOpen=false,calMonth=null;
@@ -458,6 +485,8 @@ document.addEventListener('click',ev=>{
   if(b.dataset.edate){const v=b.dataset.edate;document.getElementById('ed').value=v;document.getElementById('edlab').textContent=nice(v);document.getElementById('edcal').innerHTML=calHTML(v,v.slice(0,7),'edate');return}
   if(b.dataset.edit){openEdit(b.dataset.edit);return}
   if(b.dataset.goal){openGoal(b.dataset.goal);return}
+  if(b.dataset.mcal){const m=b.dataset.mcal;repOpen=repOpen===m?null:m;repDay=m===today().slice(0,7)?today():null;render();return}
+  if(b.dataset.rday){repDay=b.dataset.rday;render();return}
   if(b.dataset.paid){const o=S.owed.find(x=>x.id===b.dataset.paid);commit(()=>{const x=S.owed.find(y=>y.id===o.id);x.paid=today()},`${o.name} paid back ${rs(o.amt)}`);return}
   if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
   const a=b.dataset.act;
