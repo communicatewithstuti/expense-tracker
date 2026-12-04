@@ -252,9 +252,9 @@ function moneyHTML(){const M=money(),t=today();
   if(!M||editBudget)return`<section class="card left"><h2>${M?'Change your allowance':'How much pocket money do you get each month?'}</h2>
    <p class="note" style="margin-top:0">The tracker shows what's left for the rest of the month, and starts again by itself on the 1st.</p>
    <form id="budf" class="row"><div><label for="bamt">Monthly allowance (₹)</label><input id="bamt" inputmode="decimal" placeholder="5000" value="${M?M.B.amt/100:''}"></div>
-   <div><label for="bnow">Left right now (optional)</label><input id="bnow" inputmode="decimal" placeholder="Leave blank if it just came"></div>
+   <div><label for="bnow">Left right now (optional)</label><input id="bnow" inputmode="decimal" placeholder="e.g. 3200"></div>
    <div style="flex:0 0 auto" class="row"><button class="pri" type="submit">${M?'Save':'Start'}</button>${M?'<button type="button" data-act="cancelbud">Cancel</button>':''}</div></form>
-   <p class="note">Fill in “left right now” if you're starting partway through the month, so this month's number is right.</p></section>`;
+   <p class="note">Only fill in “left right now” if part of this month’s money is already spent.</p></section>`;
   let pace;
   if(M.left<=0)pace=`<p class="pace bad">You've spent ${rs(-M.left)} more than this month's allowance.</p>`;
   else if(M.avg===0)pace=`<p class="pace">No everyday spending yet. Spend ${rs(M.perDay)} a day or less and it lasts until ${short(M.end)}.</p>`;
