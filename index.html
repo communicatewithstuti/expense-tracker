@@ -135,6 +135,17 @@ html .ghd{all:unset;box-sizing:border-box;display:flex;justify-content:space-bet
 .mb i{display:block;width:100%;background:#cdd0e6;border-radius:12px}
 .cur .mb i{background:var(--acc)}
 .mv{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}.ml{font-size:12px;color:var(--mut);font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.pills button.pill{min-height:34px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 13px/1 "Inter",sans-serif;cursor:pointer;width:auto}
+.pills button.pill[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pie{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:20px;align-items:center}
+.pwrap{position:relative;max-width:190px;width:100%;margin:0 auto}.pwrap svg{display:block;width:100%;height:auto}
+.pmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+.pmid b{font:800 22px/1.1 "Inter Tight","Inter",sans-serif}.pmid span{font-size:12px;color:var(--mut);margin-top:2px}
+.plist{list-style:none;margin:0;padding:0}.plist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.plist li:first-child{border-top:0}
+.plist .pp{margin-left:auto;color:var(--mut);font-variant-numeric:tabular-nums}.plist .pa{font-weight:700;min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.pie{grid-template-columns:1fr;gap:14px}}
+.plist .dot,:root[data-look=dark] .plist .dot{background:var(--c);opacity:1;width:12px;height:12px;margin:0;flex:none}
 .rep{padding:14px 0;border-top:1px solid var(--line)}.rep:first-of-type{border-top:0;padding-top:4px}
 :root[data-look=dark] button.rhd{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:10px;background:none;border:0;padding:0;min-height:0;color:var(--ink);text-align:left;font-weight:400;cursor:pointer;min-height:44px;padding:8px 0;flex-wrap:wrap}
 .chev{display:inline-block;margin-left:6px;color:var(--acc);font-size:14px}
@@ -218,8 +229,8 @@ details summary{cursor:pointer;font-weight:700}
 
 <script>
 {
-const DEMO=false;
-const KEY=DEMO?'exp.demo4':'exp.v2';
+const DEMO=new URLSearchParams(location.search).has('demo');
+const KEY=DEMO?'exp.demo5':'exp.v2';
 /* each category: pastel colour + a small doodle drawn on a 24px grid */
 const CATS=[
  {id:'food',n:'Food',c:'#ffa94d',ic:'<path d="M3 11h18a9 7 0 0 1-18 0z"/><path d="M9 3c-1 1.5 1 2.5 0 5M14 3c-1 1.5 1 2.5 0 5"/>'},
@@ -342,6 +353,7 @@ function render(){
   if(!S.profile){document.getElementById('app').innerHTML=`<div class="welcome"><header><div><h1>Expense Tracker</h1><div class="sub">Let's set you up.</div></div></header>${setupHTML(true)}</div>`;return}
   document.getElementById('app').innerHTML=`
   <header><div><h1>${S.profile?.name?'Hi '+esc(S.profile.name.trim().split(/\s+/)[0]):'Expense Tracker'}</h1><div class="sub">${greet()}! It's ${pd(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div></header>
+  ${DEMO?'<div class="install"><span><b>Demo.</b> This is sample data, kept separate from your real expenses.</span></div>':''}
   ${installHTML()}
   ${nudgeHTML()}
   ${saveOK?'':'<p class="card"><b>This browser isn\'t saving data.</b> Entries will be lost when you close it.</p>'}
@@ -472,7 +484,20 @@ function analyticsHTML(){if(!S.entries.length)return'';const t=today(),cur=t.sli
     if(B&&B.period!=='week'&&!isCur&&B.since&&(m>B.since.slice(0,7)||B.since.slice(8)==='01'))notes.push(tot<=B.amt?`Stayed ${rs(B.amt-tot)} under your allowance`:`Went ${rs(tot-B.amt)} over your allowance`);
     return`<div class="rep"><button type="button" class="rhd" data-mcal="${m}" aria-expanded="${repOpen===m}"><b>${mName(m)}${isCur?' <span class="note">so far</span>':''}</b><span class="amt">${rs(tot)}<span class="chev" aria-hidden="true">${repOpen===m?'▲':'▼'}</span></span></button>
      ${badge?`<span class="badge ${cls}">${badge}</span>`:''}<p class="rline">${line}</p>${notes.length?`<ul class="rnotes">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}${repOpen===m?monthCalHTML(m):''}</div>`}).join('');
-  return chart+`<section class="card"><h2>How each month went</h2><p class="note" style="margin:-6px 0 6px">Tap a month to see each day.</p>${reps}</section>`}
+  return chart+pieHTML()+`<section class="card"><h2>How each month went</h2><p class="note" style="margin:-6px 0 6px">Tap a month to see each day.</p>${reps}</section>`}
+/* pie chart: how a month's spending (or all of it) splits across categories */
+let pieM=null;
+function pieHTML(){const cur=today().slice(0,7),ms=[...new Set(S.entries.map(e=>e.date.slice(0,7)))].sort().reverse().slice(0,5);if(!ms.length)return'';
+  const sel=pieM==='all'||ms.includes(pieM)?pieM:ms.includes(cur)?cur:ms[0];
+  const es=sel==='all'?S.entries:S.entries.filter(e=>e.date.slice(0,7)===sel),tot=sum(es);if(!tot)return'';
+  const parts=CATS.map(c=>({...c,v:sum(es.filter(e=>(CAT[e.cat]?e.cat:'other')===c.id))})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
+  const gap=parts.length>1?.5:0;let off=0;
+  const segs=parts.map(c=>{const p=c.v/tot*100,d=Math.max(p-gap,.01),o=`<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${c.c}" stroke-width="7" stroke-dasharray="${d.toFixed(3)} ${(100-d).toFixed(3)}" stroke-dashoffset="${(-off).toFixed(3)}"/>`;off+=p;return o}).join('');
+  const pc=v=>{const x=v/tot*100;return x<1?'<1%':Math.round(x)+'%'},label=sel==='all'?'all months':mName(sel,{month:'long'});
+  const pills=[...ms.slice().reverse().map(m=>[m,mName(m,{month:'short'})]),['all','All']].map(([k,n])=>`<button type="button" class="pill" data-piem="${k}" aria-pressed="${k===sel}">${n}</button>`).join('');
+  return`<section class="card"><h2>Where your money went</h2><div class="pills" role="group" aria-label="Pick a month">${pills}</div>
+   <div class="pie"><div class="pwrap"><svg viewBox="0 0 42 42" role="img" aria-label="Spending in ${label} by category: ${parts.map(c=>c.n+' '+pc(c.v)).join(', ')}"><g transform="rotate(-90 21 21)">${segs}</g></svg><div class="pmid" aria-hidden="true"><b>${kRs(tot)}</b><span>${sel==='all'?'all months':label}</span></div></div>
+   <ul class="plist">${parts.map(c=>`<li><span class="dot" style="--c:${c.c}"></span><span>${c.n}</span><span class="pp">${pc(c.v)}</span><span class="pa">${rs(c.v)}</span></li>`).join('')}</ul></div></section>`}
 const whenDate=()=>pickDate&&pickDate<=today()?pickDate:today();
 /* date picker: Today and Yesterday shortcuts, plus a month calendar for any other day */
 let calOpen=false,calMonth=null;
@@ -544,6 +569,7 @@ document.addEventListener('click',ev=>{
   if(b.dataset.goal){openGoal(b.dataset.goal);return}
   if(b.dataset.catedit){openCatEdit(b.dataset.catedit);return}
   if(b.dataset.wper){welPer=b.dataset.wper;render();return}
+  if(b.dataset.piem){pieM=b.dataset.piem;render();return}
   if(b.dataset.mcal){const m=b.dataset.mcal;repOpen=repOpen===m?null:m;repDay=m===today().slice(0,7)?today():null;render();return}
   if(b.dataset.rday){repDay=b.dataset.rday;render();return}
   if(b.dataset.paid){const o=S.owed.find(x=>x.id===b.dataset.paid);if(!o)return;commit(()=>{const x=S.owed.find(y=>y.id===o.id);x.paid=today()},o.dir==='out'?`You paid ${o.name} ${rs(o.amt)}`:`${o.name} paid back ${rs(o.amt)}`);return}
@@ -605,7 +631,7 @@ async function backup(){const name=`expenses-backup-${today()}.json`,data=JSON.s
 function sample(){const t=today(),out=[];let seed=11;const r=()=>(seed=seed*16807%2147483647)/2147483647;
   const P=[['food','Chai',2000],['travel','Auto',6000],['food','Lunch',12000],['travel','Metro',3000],['groceries','Vegetables',18000],['shopping','Stationery',9000],['fun','Movie',25000],['food','Snacks',5000]];
   const start=addD(t,-((pd(t).getDate()-1))),T=pd(t),s0=ds(new Date(T.getFullYear(),T.getMonth()-3,1)),busy={0:3,1:4,2:2,3:3};
-  for(let d=s0;d<=t;d=addD(d,1)){const k=(T.getFullYear()-pd(d).getFullYear())*12+T.getMonth()-pd(d).getMonth();if(pd(d).getDate()===1&&d!==start)out.push({id:uid(),date:d,amt:350000,cat:'rent',note:'Mess fees',t:pd(d).getTime()});const n=1+Math.floor(r()*busy[k]);for(let i=0;i<n;i++){const p=P[Math.floor(r()*P.length)];out.push({id:uid(),date:d,amt:Math.round(p[2]*(.7+r()*.6)/100)*100,cat:p[0],note:p[1],t:pd(d).getTime()+(9+i*3)*36e5})}}
+  for(let d=s0;d<=t;d=addD(d,1)){const k=(T.getFullYear()-pd(d).getFullYear())*12+T.getMonth()-pd(d).getMonth();if(pd(d).getDate()===1&&d!==start)out.push({id:uid(),date:d,amt:350000,cat:'rent',note:'Mess fees',t:pd(d).getTime()});if(pd(d).getDate()===5)out.push({id:uid(),date:d,amt:29900,cat:'bills',note:'Phone recharge',t:pd(d).getTime()+8*36e5});if(pd(d).getDate()===14)out.push({id:uid(),date:d,amt:18000,cat:'health',note:'Medicine',t:pd(d).getTime()+20*36e5});const n=1+Math.floor(r()*busy[k]);for(let i=0;i<n;i++){const p=P[Math.floor(r()*P.length)];out.push({id:uid(),date:d,amt:Math.round(p[2]*(.7+r()*.6)/100)*100,cat:p[0],note:p[1],t:pd(d).getTime()+(9+i*3)*36e5})}}
   out.push({id:uid(),date:start,amt:350000,cat:'rent',note:'Mess fees',t:pd(start).getTime()});
   return{entries:out,budget:{amt:800000,day:1,first:null,since:s0},owed:[{id:uid(),name:'Aman',amt:45000,date:addD(t,-1),paid:null},{id:uid(),name:'Kabir',amt:20000,date:addD(t,-2),paid:null,dir:'out'}],profile:{name:'Riya'},
    goals:[{id:'g1',name:'Trip to Goa',target:1500000,created:s0},{id:'g2',name:'New headphones',target:300000,created:s0}],
@@ -616,7 +642,7 @@ let installEvt=null,hideInstall=false;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 try{hideInstall=localStorage.getItem('exp.hideInstall')==='1'}catch(e){}
-function installHTML(){if(standalone()||hideInstall)return'';
+function installHTML(){if(DEMO||standalone()||hideInstall)return'';
   if(installEvt)return`<div class="install"><span>Put Expenses on your home screen. It works offline too.</span><span class="row"><button class="pri" data-act="install">Install app</button><button class="link" data-act="noinstall">Not now</button></span></div>`;
   if(isIOS)return`<div class="install"><span>To add it to your home screen: tap <b>Share</b> <span aria-hidden="true">⬆︎</span>, then <b>Add to Home Screen</b>.</span><button class="link" data-act="noinstall">Got it</button></div>`;
   return''}
