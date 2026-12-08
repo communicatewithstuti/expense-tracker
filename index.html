@@ -377,7 +377,7 @@ function render(){
     <div style="margin-top:14px"><label for="restore">New phone? Pick the backup file you sent yourself</label><input id="restore" type="file" accept=".txt,.json,text/plain,application/json"></div>
     <p class="note" style="margin:6px 0 0">On iPhone, first open the file in WhatsApp or Mail and choose <b>Save to Files</b>, then pick it here.</p>
     ${pendRestore?`<div class="row" style="margin-top:8px"><button class="pri" data-act="restoreok">Replace my data with the backup (${pendRestore.entries.length} expenses)</button><button data-act="restorecancel">Cancel</button></div>`:''}
-   </details></section>
+   </section>
   </div></div></div>
   <div class="histtab" ${tab==="history"?"":"hidden"}>
 ${analyticsHTML()}
@@ -608,7 +608,8 @@ function dayCheck(){if(today()!==lastDay){lastDay=today();pickDate=null;calOpen=
 setInterval(()=>{if(dayCheck())render()},30000);
 /* another open copy (installed app + browser tab) saved something: load it instead of overwriting it */
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){S=loadLocal();render()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){dayCheck();if(saveOK){try{if(localStorage.getItem(KEY))S=loadLocal()}catch(e){}}render()}});
+/* only redraw when something changed: a redraw while the phone's file picker is open throws away the picked backup file */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;let ch=dayCheck();if(saveOK){try{const r=localStorage.getItem(KEY);if(r&&r!==JSON.stringify(S)){S=loadLocal();ch=true}}catch(e){}}if(ch)render()});
 
 /* ---------- backup: send a copy to yourself ---------- */
 const LB='exp.lastBackup',SN='exp.nudgeSnooze';
