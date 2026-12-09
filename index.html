@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Expense Tracker</title>
 <meta name="theme-color" content="#111111">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <meta name="description" content="Log a payment in two taps and see how much allowance is left.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-32.png" sizes="32x32">
@@ -220,8 +220,89 @@ html .tabs button.tb[aria-current=page]{background:var(--acc);color:var(--onacc)
 details summary{cursor:pointer;font-weight:700}
 .install{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 16px;margin-bottom:16px;font-size:15px}
 @media(prefers-reduced-motion:no-preference){.flash{animation:fl .8s ease}@keyframes fl{from{background:#b4f04666}to{background:transparent}}}
+
+
+:root:not([data-look=dark]),:root[data-mood]{background:var(--bg)}
+body{min-height:100svh}
+/* Settings tab: theme cards */
+.settab{max-width:640px;margin:0 auto}
+.thgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+html button.th{all:unset;box-sizing:border-box;display:grid;gap:8px;padding:8px 8px 12px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:600 15px/1.2 "Inter",sans-serif}
+html button.th[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+html button.th:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.th .pv{display:grid;gap:6px;padding:10px;border-radius:14px;background:var(--pbg);border:1px solid #0000001a}
+.th .pv i{display:block;height:46px;border-radius:10px;background:var(--phero)}
+.th .pv b{display:flex;gap:6px}
+.th .pv b em{display:block;height:12px;flex:1;border-radius:6px;background:var(--pline)}
+.th .pv b em:first-child{flex:none;width:34%;background:var(--pacc)}
+.th .nm{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 6px}
+.th .nm small{font-size:12px;font-weight:500;color:var(--mut)}
+.th .ok{width:22px;height:22px;flex:none;border-radius:50%;background:var(--ink);color:var(--card);display:none;place-items:center;font-size:13px}
+.th[aria-pressed=true] .ok{display:grid}
+html .tabs button.tb{min-width:56px;padding:6px 6px}
+
+/* Midnight: built on the dark look */
+:root[data-mood=midnight]{--bg:#0b1029;--card:#141a3a;--tile:#1c2350;--ink:#eef0ff;--mut:#9ea5cc;--line:#262e5e;--track:#222a55;--acc:#c3c9ff;--onacc:#12163a;--okbg:#c3c9ff;--hero:linear-gradient(125deg,#c3c9ff 0%,#d9c9ff 48%,#b8dcff 100%)}
+:root[data-mood=midnight] body{background:radial-gradient(1200px 500px at 85% -10%,#24307a 0%,transparent 60%),radial-gradient(900px 500px at -10% 30%,#2a1f62 0%,transparent 60%),var(--bg);background-attachment:fixed}
+:root[data-mood=midnight] button:hover,:root[data-mood=midnight] .cat:hover{background:#262e5e}
+:root[data-mood=midnight] .calgrid button,:root[data-mood=midnight] .mcal button.dc.has{background:#1c2350}
+:root[data-mood=midnight] .cal{background:#0f1533}
+:root[data-mood=midnight] .pace.good,:root[data-mood=midnight] .left button.pri,:root[data-mood=midnight] .left .per button[aria-pressed=true]{color:#c3c9ff}
+:root[data-mood=midnight] .bars li:nth-child(1) .t i{background:#c3c9ff}
+
+/* Sunset: light look, warm gradient card */
+:root[data-mood=sunset]{--bg:#fff3eb;--card:#ffffff;--tile:#fff7f1;--ink:#2b1208;--mut:#87563f;--line:#f6dccb;--track:#fbe6d8;--acc:#ff9a6b;--onacc:#2b1208;--acct:#2b1208;--hero:linear-gradient(135deg,#ff7e5f 0%,#ff9f6e 45%,#ffc58a 100%);--heroink:#2b1208;--heromut:#5e2a16;--heromt:#2b120826;--mfill:#2b1208}
+:root[data-mood=sunset] body{background:linear-gradient(180deg,#ffe2d1 0%,#fff3eb 420px) fixed}
+
+/* Forest: light look, deep green card */
+:root[data-mood=forest]{--bg:#eef2e6;--card:#fbfbf4;--tile:#f2f5ea;--ink:#1d2a1c;--mut:#5f6f57;--line:#dbe2cd;--track:#e3e9d6;--acc:#b5d68a;--onacc:#1d2a1c;--acct:#1d2a1c;--ok:#2f5a1e;--okbg:#e3f0d2;--hero:linear-gradient(135deg,#2c4a2b 0%,#3f6638 60%,#557a43 100%);--heroink:#f3f5ea;--heromut:#bccdab;--heromt:#ffffff26;--mfill:#cfe8a6}
+:root[data-mood=forest] body{background:linear-gradient(180deg,#e2ead3 0%,#eef2e6 420px) fixed}
+
+/* Candy: light look, pastel card */
+:root[data-mood=candy]{--bg:#fff0f6;--card:#ffffff;--tile:#fdf4fa;--ink:#2c1a2a;--mut:#7d5f78;--line:#f4d8e8;--track:#f9e4ef;--acc:#ffb3d1;--onacc:#2c1a2a;--acct:#2c1a2a;--hero:linear-gradient(125deg,#ffc1dc 0%,#dccbff 50%,#bdf0dc 100%);--heroink:#2c1a2a;--heromut:#6a4f66;--heromt:#2c1a2a22;--mfill:#2c1a2a}
+:root[data-mood=candy] body{background:linear-gradient(180deg,#ffe0ee 0%,#fff0f6 420px) fixed}
+
+:root[data-mood=sunset] .left .big .neg,:root[data-mood=candy] .left .big .neg{color:#a8400c}
+:root[data-mood=sunset] .pace,:root[data-mood=candy] .pace{background:#ffffff66}
+
+/* Light-based themes: the app only styled these parts for its dark look */
+:root:not([data-look=dark]) button.catrow{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:44px;padding:4px 0;background:none;border:0;border-radius:10px;color:var(--ink);font-size:14px;font-weight:500;text-align:left;box-shadow:none}
+:root:not([data-look=dark]) button.rhd{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:10px;background:none;border:0;border-radius:0;box-shadow:none;min-height:44px;padding:8px 0;color:var(--ink);text-align:left;font-weight:400;cursor:pointer;flex-wrap:wrap}
+:root:not([data-look=dark]) button.ghd{background:none;border:0;padding:0;min-height:0;color:var(--ink);box-shadow:none}
+:root:not([data-look=dark]) .mcal{background:var(--tile)}
+:root:not([data-look=dark]) .mcal button.dc{min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0;border-radius:12px;border:0;background:transparent;color:var(--mut);font-size:14px;font-weight:600;box-shadow:none}
+:root:not([data-look=dark]) .mcal button.dc small{font-size:10.5px;font-weight:700;color:var(--ink);min-height:13px;line-height:13px}
+:root:not([data-look=dark]) .mcal button.dc.has{background:var(--card);color:var(--ink)}
+:root:not([data-look=dark]) .mcal button.dc.td{box-shadow:inset 0 0 0 2px var(--line)}
+:root:not([data-look=dark]) .mcal button.dc.on{background:var(--acc);color:var(--onacc)}
+:root:not([data-look=dark]) .mcal button.dc:disabled{opacity:.3;cursor:default}
+:root:not([data-look=dark]) .mcal .calgrid button.dc::after{content:none}
+:root:not([data-look=dark]) .gpc,:root:not([data-look=dark]) .chev,:root:not([data-look=dark]) .catrow .amt::after{color:var(--ink)}
+:root:not([data-look=dark]) .gm i{background:var(--acc);box-shadow:inset 0 0 0 1px #0000001a}
+:root:not([data-look=dark]) .bars li:first-child .t i{background:var(--acc)}
+:root[data-mood] .bars .t i{background:var(--ink)}
+:root[data-mood] .bars li:first-child .t i{background:var(--acc)}
+:root[data-mood=midnight] .bars .t i{background:#9ea5cc}
+:root[data-mood=midnight] .bars li:first-child .t i{background:#c3c9ff}
+:root[data-mood=midnight] .mcal{background:#0f1533}
+:root[data-mood=midnight] .mcal button.dc.has{background:#1c2350}
+:root[data-mood=sunset] .left .per button,:root[data-mood=candy] .left .per button{background:#ffffffa6;color:var(--ink);border:0}
+:root[data-mood=sunset] .left .per button[aria-pressed=true],:root[data-mood=candy] .left .per button[aria-pressed=true]{background:var(--ink);color:#fff}
 </style>
-<script>document.documentElement.dataset.look='dark'</script>
+<script>
+{const T={light:{look:'',mood:'',tc:'#f2f2ef'},dark:{look:'dark',mood:'',tc:'#111111'},midnight:{look:'dark',mood:'midnight',tc:'#0b1029'},sunset:{look:'',mood:'sunset',tc:'#fff3eb'},forest:{look:'',mood:'forest',tc:'#eef2e6'},candy:{look:'',mood:'candy',tc:'#fff0f6'}};
+ window.setTheme=k=>{const t=T[k]||T.dark,r=document.documentElement;
+  if(t.look)r.dataset.look=t.look;else delete r.dataset.look;
+  if(t.mood)r.dataset.mood=t.mood;else delete r.dataset.mood;
+  document.querySelector('meta[name=theme-color]').content=t.tc;
+  try{localStorage.setItem('exp.theme',k)}catch(e){}
+  for(const b of document.querySelectorAll('button.th'))b.setAttribute('aria-pressed',b.dataset.t===k)};
+ let k='dark';try{k=localStorage.getItem('exp.theme')||'dark'}catch(e){}const q=new URLSearchParams(location.search).get('t');if(q&&T[q])k=q;
+ window.setTheme(k);window.__themePick=k;
+ const P=[['light','Light','The everyday look','#f2f2ef','#161616','#b4f046','#e3e3de'],['dark','Dark','Easy on the eyes at night','#111111','linear-gradient(125deg,#e9eeb2,#cdd0e6)','#e4ebae','#2c2c2c'],['midnight','Midnight','Deep navy, lavender card','#0b1029','linear-gradient(125deg,#c3c9ff,#b8dcff)','#c3c9ff','#262e5e'],['sunset','Sunset','Warm peach and coral','#fff3eb','linear-gradient(135deg,#ff7e5f,#ffc58a)','#ff9a6b','#f6dccb'],['forest','Forest','Calm sage and moss','#eef2e6','linear-gradient(135deg,#2c4a2b,#557a43)','#b5d68a','#dbe2cd'],['candy','Candy','Pastel pink, lilac, mint','#fff0f6','linear-gradient(125deg,#ffc1dc,#dccbff,#bdf0dc)','#ffb3d1','#f4d8e8']];
+ window.themeCards=()=>P.map(t=>`<button type="button" class="th" data-t="${t[0]}" aria-pressed="${window.__themePick===t[0]}" style="--pbg:${t[3]};--phero:${t[4]};--pacc:${t[5]};--pline:${t[6]}"><span class="pv" aria-hidden="true"><i></i><b><em></em><em></em></b></span><span class="nm"><span>${t[1]}<br><small>${t[2]}</small></span><span class="ok" aria-hidden="true">✓</span></span></button>`).join('');
+ document.addEventListener('click',e=>{const b=e.target.closest('button.th');if(b){window.__themePick=b.dataset.t;window.setTheme(b.dataset.t)}})}
+</script>
 
 <div class="wrap" id="app"></div>
 <div id="modal"></div>
@@ -334,7 +415,7 @@ function moneyHTML(){const M=money(),t=today();
    <div class="meter"><i class="${M.left<=0?'bad':''}" style="width:${(M.used*100).toFixed(1)}%"></i></div>${pace}
    <p class="note" style="margin:6px 0 0">${rs(M.gone)} used of ${rs(M.B.amt)}${M.B.period==='week'?' this week':''}${M.lent?` · ${rs(M.lent)} lent out`:''}${M.saved>0?` · ${rs(M.saved)} saved`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
 const subOut=(ev,f)=>{const b=ev.submitter||(lastSub&&lastSub.form===f?lastSub:null);lastSub=null;return!!b&&b.name==='out'};
-let lastSub=null,bigOK=null,editBudget=false,tab='add';
+let lastSub=null,bigOK=null,editBudget=false,tab=['add','savings','friends','history','settings'].includes(new URLSearchParams(location.search).get('tab'))?new URLSearchParams(location.search).get('tab'):'add';
 
 function syncHTML(){const L={ok:'<b>✓</b> Saved to your Claude account, on every device',connecting:'Connecting to your Claude account…',slow:'Can\'t reach your Claude account right now. Saving on this device.',
   local:'Saved on this phone · last backup '+ago(getN(LB)),full:'Your account storage is full. Saving on this device only.',demo:'Demo copy with sample data, separate from your real data.'};
@@ -387,7 +468,8 @@ ${analyticsHTML()}
   </div>
   <div class="frtab" ${tab==="friends"?"":"hidden"}>${friendsHTML()}</div>
   <div class="savtab" ${tab==="savings"?"":"hidden"}>${savingsHTML()}</div>
-  <nav class="tabs" aria-label="Sections"><button type="button" class="tb" data-tab="add" ${tab==="add"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button><button type="button" class="tb" data-tab="savings" ${tab==="savings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Savings</button><button type="button" class="tb" data-tab="friends" ${tab==="friends"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.5 4.5"/></svg>Friends</button><button type="button" class="tb" data-tab="history" ${tab==="history"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button></nav>`;
+  <div class="settab" ${tab==="settings"?"":"hidden"}><section class="card"><h2>Theme</h2><p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div></section></div>
+  <nav class="tabs" aria-label="Sections"><button type="button" class="tb" data-tab="add" ${tab==="add"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button><button type="button" class="tb" data-tab="savings" ${tab==="savings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Savings</button><button type="button" class="tb" data-tab="friends" ${tab==="friends"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.5 4.5"/></svg>Friends</button><button type="button" class="tb" data-tab="history" ${tab==="history"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button><button type="button" class="tb" data-tab="settings" ${tab==="settings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button></nav>`;
   lastAdded=null;
 }
 
@@ -465,7 +547,7 @@ function analyticsHTML(){if(!S.entries.length)return'';const t=today(),cur=t.sli
   const ms=[];for(let m=cur;ms.length<6;m=prevM(m)){ms.unshift(m);if(m<=first)break}
   const vals=ms.map(monthTot),mx=Math.max(...vals,1);
   const chart=`<section class="card"><h2>Monthly spending</h2><div class="mchart" role="img" aria-label="${ms.map((m,i)=>mName(m,{month:'long'})+' '+rs(vals[i])).join(', ')}">${ms.map((m,i)=>`<div class="mcol ${m===cur?'cur':''}"><span class="mv">${kRs(vals[i])}</span><span class="mb"><i style="height:${vals[i]?Math.max(3,vals[i]/mx*100):0}%"></i></span><span class="ml">${mName(m,{month:'short'})}</span></div>`).join('')}</div>
-   ${ms.length>1?`<p class="note" style="margin:10px 0 0">${cur===ms[ms.length-1]?'This month so far is the lime bar.':''}</p>`:''}</section>`;
+   ${ms.length>1?`<p class="note" style="margin:10px 0 0">${cur===ms[ms.length-1]?'This month so far is the highlighted bar.':''}</p>`:''}</section>`;
   const all=[...new Set(S.entries.map(e=>e.date.slice(0,7)))].sort().reverse().slice(0,12),B=S.budget;
   const reps=all.map(m=>{const isCur=m===cur,p=prevM(m),es=S.entries.filter(e=>e.date.slice(0,7)===m),tot=sum(es);
     const pes=S.entries.filter(e=>e.date.slice(0,7)===p&&(!isCur||e.date.slice(8)<=day)),ptot=sum(pes),hasPrev=S.entries.some(e=>e.date.slice(0,7)===p);
@@ -609,6 +691,7 @@ setInterval(()=>{if(dayCheck())render()},30000);
 /* another open copy (installed app + browser tab) saved something: load it instead of overwriting it */
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){S=loadLocal();render()}});
 /* only redraw when something changed: a redraw while the phone's file picker is open throws away the picked backup file */
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;let ch=dayCheck();if(saveOK){try{const r=localStorage.getItem(KEY);if(r&&r!==JSON.stringify(S)){S=loadLocal();ch=true}}catch(e){}}if(ch)render()});
 
 /* ---------- backup: send a copy to yourself ---------- */
@@ -652,7 +735,7 @@ addEventListener('appinstalled',()=>{installEvt=null;render();toast('Installed. 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.act==='install'&&installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()}
   if(b.dataset.act==='noinstall'){hideInstall=true;try{localStorage.setItem('exp.hideInstall','1')}catch(e){}render()}});
-if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
 /* ask the phone not to clear this app's data when space runs low */
 navigator.storage?.persist?.().catch(()=>{});
 
