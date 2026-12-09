@@ -254,6 +254,30 @@ details summary{cursor:pointer;font-weight:700}
 
 :root[data-mood=sunset] .left .big .neg,:root[data-mood=candy] .left .big .neg{color:#a8400c}
 :root[data-mood=sunset] .pace,:root[data-mood=candy] .pace{background:#ffffff66}
+
+/* Light-based themes: the app only styled these parts for its dark look */
+:root:not([data-look=dark]) button.catrow{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:44px;padding:4px 0;background:none;border:0;border-radius:10px;color:var(--ink);font-size:14px;font-weight:500;text-align:left;box-shadow:none}
+:root:not([data-look=dark]) button.rhd{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:10px;background:none;border:0;border-radius:0;box-shadow:none;min-height:44px;padding:8px 0;color:var(--ink);text-align:left;font-weight:400;cursor:pointer;flex-wrap:wrap}
+:root:not([data-look=dark]) button.ghd{background:none;border:0;padding:0;min-height:0;color:var(--ink);box-shadow:none}
+:root:not([data-look=dark]) .mcal{background:var(--tile)}
+:root:not([data-look=dark]) .mcal button.dc{min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0;border-radius:12px;border:0;background:transparent;color:var(--mut);font-size:14px;font-weight:600;box-shadow:none}
+:root:not([data-look=dark]) .mcal button.dc small{font-size:10.5px;font-weight:700;color:var(--ink);min-height:13px;line-height:13px}
+:root:not([data-look=dark]) .mcal button.dc.has{background:var(--card);color:var(--ink)}
+:root:not([data-look=dark]) .mcal button.dc.td{box-shadow:inset 0 0 0 2px var(--line)}
+:root:not([data-look=dark]) .mcal button.dc.on{background:var(--acc);color:var(--onacc)}
+:root:not([data-look=dark]) .mcal button.dc:disabled{opacity:.3;cursor:default}
+:root:not([data-look=dark]) .mcal .calgrid button.dc::after{content:none}
+:root:not([data-look=dark]) .gpc,:root:not([data-look=dark]) .chev,:root:not([data-look=dark]) .catrow .amt::after{color:var(--ink)}
+:root:not([data-look=dark]) .gm i{background:var(--acc);box-shadow:inset 0 0 0 1px #0000001a}
+:root:not([data-look=dark]) .bars li:first-child .t i{background:var(--acc)}
+:root[data-mood] .bars .t i{background:var(--ink)}
+:root[data-mood] .bars li:first-child .t i{background:var(--acc)}
+:root[data-mood=midnight] .bars .t i{background:#9ea5cc}
+:root[data-mood=midnight] .bars li:first-child .t i{background:#c3c9ff}
+:root[data-mood=midnight] .mcal{background:#0f1533}
+:root[data-mood=midnight] .mcal button.dc.has{background:#1c2350}
+:root[data-mood=sunset] .left .per button,:root[data-mood=candy] .left .per button{background:#ffffffa6;color:var(--ink);border:0}
+:root[data-mood=sunset] .left .per button[aria-pressed=true],:root[data-mood=candy] .left .per button[aria-pressed=true]{background:var(--ink);color:#fff}
 </style>
 <script>
 {const T={light:{look:'',mood:'',tc:'#f2f2ef'},dark:{look:'dark',mood:'',tc:'#111111'},midnight:{look:'dark',mood:'midnight',tc:'#0b1029'},sunset:{look:'',mood:'sunset',tc:'#fff3eb'},forest:{look:'',mood:'forest',tc:'#eef2e6'},candy:{look:'',mood:'candy',tc:'#fff0f6'}};
@@ -519,7 +543,7 @@ function analyticsHTML(){if(!S.entries.length)return'';const t=today(),cur=t.sli
   const ms=[];for(let m=cur;ms.length<6;m=prevM(m)){ms.unshift(m);if(m<=first)break}
   const vals=ms.map(monthTot),mx=Math.max(...vals,1);
   const chart=`<section class="card"><h2>Monthly spending</h2><div class="mchart" role="img" aria-label="${ms.map((m,i)=>mName(m,{month:'long'})+' '+rs(vals[i])).join(', ')}">${ms.map((m,i)=>`<div class="mcol ${m===cur?'cur':''}"><span class="mv">${kRs(vals[i])}</span><span class="mb"><i style="height:${vals[i]?Math.max(3,vals[i]/mx*100):0}%"></i></span><span class="ml">${mName(m,{month:'short'})}</span></div>`).join('')}</div>
-   ${ms.length>1?`<p class="note" style="margin:10px 0 0">${cur===ms[ms.length-1]?'This month so far is the lime bar.':''}</p>`:''}</section>`;
+   ${ms.length>1?`<p class="note" style="margin:10px 0 0">${cur===ms[ms.length-1]?'This month so far is the highlighted bar.':''}</p>`:''}</section>`;
   const all=[...new Set(S.entries.map(e=>e.date.slice(0,7)))].sort().reverse().slice(0,12),B=S.budget;
   const reps=all.map(m=>{const isCur=m===cur,p=prevM(m),es=S.entries.filter(e=>e.date.slice(0,7)===m),tot=sum(es);
     const pes=S.entries.filter(e=>e.date.slice(0,7)===p&&(!isCur||e.date.slice(8)<=day)),ptot=sum(pes),hasPrev=S.entries.some(e=>e.date.slice(0,7)===p);
