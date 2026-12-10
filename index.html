@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Expense Tracker</title>
+<title>Obolo</title>
 <meta name="theme-color" content="#111111">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Log a payment in two taps and see how much allowance is left.">
@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Expenses">
+<meta name="apple-mobile-web-app-title" content="Obolo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -502,9 +502,9 @@ function render(){syncCats();
   const kAmt=keep('amt'),kNote=keep('nt'),kWho=keep('who'),kOwe=keep('oweamt');
   const open=S.owed.filter(o=>!o.paid);
   const todayEs=S.entries.filter(e=>e.date===t).sort((a,b)=>b.t-a.t);
-  if(!S.profile){document.getElementById('app').innerHTML=`<div class="welcome"><header><div><h1>Expense Tracker</h1><div class="sub">Let's set you up.</div></div></header>${setupHTML(true)}</div>`;return}
+  if(!S.profile){document.getElementById('app').innerHTML=`<div class="welcome"><header><div><h1>Obolo</h1><div class="sub">Let's set you up.</div></div></header>${setupHTML(true)}</div>`;return}
   document.getElementById('app').innerHTML=`
-  <header><div><h1>${S.profile?.name?'Hi '+esc(S.profile.name.trim().split(/\s+/)[0]):'Expense Tracker'}</h1><div class="sub">${greet()}! It's ${pd(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div></header>
+  <header><div><h1>${S.profile?.name?'Hi '+esc(S.profile.name.trim().split(/\s+/)[0]):'Obolo'}</h1><div class="sub">${greet()}! It's ${pd(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div></header>
   ${DEMO?'<div class="install"><span><b>Demo.</b> This is sample data, kept separate from your real expenses.</span></div>':''}
   ${installHTML()}
   ${saveOK?'':'<p class="card"><b>This browser isn\'t saving data.</b> Entries will be lost when you close it.</p>'}
@@ -752,7 +752,7 @@ document.addEventListener('change',ev=>{
       owed:(Array.isArray(j.owed)?j.owed:[]).filter(o=>o&&typeof o.amt==='number'&&typeof o.name==='string'&&D.test(o.date)).map(o=>({id:cid(o.id),name:o.name.slice(0,30),amt:num(o.amt),date:o.date,paid:D.test(o.paid)?o.paid:null,dir:o.dir==='out'?'out':'in'})),
       goals:(Array.isArray(j.goals)?j.goals:[]).filter(g=>g&&typeof g.name==='string').map(g=>({id:cid(g.id),name:g.name.slice(0,30),target:Math.max(0,num(g.target)),created:D.test(g.created)?g.created:today()})),
       saves:(Array.isArray(j.saves)?j.saves:[]).filter(x=>x&&typeof x.amt==='number'&&D.test(x.date)).map(x=>({id:cid(x.id),goal:cid(x.goal),amt:num(x.amt),date:x.date,t:+x.t||0})),
-      profile:j.profile&&typeof j.profile.name==='string'&&j.profile.name.trim()?{name:j.profile.name.trim().slice(0,30)}:null};render()}).catch(()=>toast('That file isn\'t an Expense Tracker backup'))}
+      profile:j.profile&&typeof j.profile.name==='string'&&j.profile.name.trim()?{name:j.profile.name.trim().slice(0,30)}:null};render()}).catch(()=>toast('That file isn\'t an Obolo backup'))}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeSheet();if(ev.key==='Enter'&&(ev.target.id==='amt'||ev.target.id==='nt')){ev.preventDefault();document.querySelector('.cat')?.focus()}});
 /* a page left open overnight moves to the new day */
@@ -803,10 +803,10 @@ function getN(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}}
 function setN(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
 function ago(ts){if(!ts)return'never';const d=Math.floor((Date.now()-ts)/864e5);return d<1?'today':d===1?'yesterday':d+' days ago'}
 /* .txt because Chrome on Android won't share .json files; the content is the same */
-function backupFile(){const d=pd(today()).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});return new File([JSON.stringify(S)],`Expenses backup ${d}.txt`,{type:'text/plain'})}
+function backupFile(){const d=pd(today()).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});return new File([JSON.stringify(S)],`Obolo backup ${d}.txt`,{type:'text/plain'})}
 let canS=null;function canSend(){if(canS===null){try{canS=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(['x'],'t.txt',{type:'text/plain'})]}))}catch(e){canS=false}}return canS}
 async function sendBackup(){if(!canSend())return backup();
-  try{await navigator.share({files:[backupFile()],title:'Expense Tracker backup',text:'My Expense Tracker backup. To restore: open the app, go to Backup and pick this file.'});
+  try{await navigator.share({files:[backupFile()],title:'Obolo backup',text:'My Obolo backup. To restore: open the app, go to Backup and pick this file.'});
     setN(LB,Date.now());render();toast('Backup sent. Keep that message.')}
   catch(e){if(e&&e.name==='AbortError')return;backup()}}
 async function backup(){const name=`expenses-backup-${today()}.json`,data=JSON.stringify(S,null,1);
@@ -828,11 +828,11 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 try{hideInstall=localStorage.getItem('exp.hideInstall')==='1'}catch(e){}
 function installHTML(){if(DEMO||standalone()||hideInstall)return'';
-  if(installEvt)return`<div class="install"><span>Put Expenses on your home screen. It works offline too.</span><span class="row"><button class="pri" data-act="install">Install app</button><button class="link" data-act="noinstall">Not now</button></span></div>`;
+  if(installEvt)return`<div class="install"><span>Put Obolo on your home screen. It works offline too.</span><span class="row"><button class="pri" data-act="install">Install app</button><button class="link" data-act="noinstall">Not now</button></span></div>`;
   if(isIOS)return`<div class="install"><span>To add it to your home screen: tap <b>Share</b> <span aria-hidden="true">⬆︎</span>, then <b>Add to Home Screen</b>.</span><button class="link" data-act="noinstall">Got it</button></div>`;
   return''}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
-addEventListener('appinstalled',()=>{installEvt=null;render();toast('Installed. Open Expenses from your home screen.')});
+addEventListener('appinstalled',()=>{installEvt=null;render();toast('Installed. Open Obolo from your home screen.')});
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.act==='install'&&installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()}
   if(b.dataset.act==='noinstall'){hideInstall=true;try{localStorage.setItem('exp.hideInstall','1')}catch(e){}render()}});

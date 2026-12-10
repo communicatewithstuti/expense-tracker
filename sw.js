@@ -1,4 +1,4 @@
-/* Expense Tracker service worker: opens offline, picks up new versions when online. */
+/* Obolo service worker: opens offline, picks up new versions when online. */
 const CACHE='expenses-v24';
 const SHELL=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','icons/icon-32.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(x=>new Request(x,{cache:'reload'})))).then(()=>self.skipWaiting()))});

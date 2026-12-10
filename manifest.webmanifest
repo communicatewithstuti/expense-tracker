@@ -1,6 +1,6 @@
 {
-  "name": "Expense Tracker",
-  "short_name": "Expenses",
+  "name": "Obolo",
+  "short_name": "Obolo",
   "description": "Log a payment in two taps and see how much allowance is left.",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-# Expense Tracker
+# Obolo
 
 A tiny installable web app for logging daily expenses.
 
