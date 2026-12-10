@@ -224,6 +224,23 @@ details summary{cursor:pointer;font-weight:700}
 
 :root:not([data-look=dark]),:root[data-mood]{background:var(--bg)}
 body{min-height:100svh}
+
+/* backup panels that open on tap, and the student's own categories */
+details.bkn{display:block}
+#bkn>summary,#bkd>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;list-style:none;cursor:pointer}
+#bkn>summary::-webkit-details-marker,#bkd>summary::-webkit-details-marker{display:none}
+#bkn>summary>span:first-child,#bkd>summary>span:first-child{display:grid;gap:2px}
+#bkn .chev,#bkd .chev{transition:transform .2s;margin:0}
+#bkn[open] .chev,#bkd[open] .chev{transform:rotate(180deg)}
+.cat.addc{border-style:dashed}
+.newcat{margin-top:12px}
+.newcat .row{display:flex;flex-wrap:wrap;gap:8px}
+.newcat input{flex:1 1 12em}
+.mycats{list-style:none;margin:0;padding:0}
+.mycats li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.mycats li:first-child{border-top:0}
+.mycats li span:nth-child(2){flex:1}
+.mycats .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
 /* Settings tab: theme cards */
 .settab{max-width:640px;margin:0 auto}
 .thgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
@@ -325,6 +342,11 @@ const CATS=[
  {id:'other',n:'Other',c:'#cfcfc4',ic:'<circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/>'}];
 const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+/* the student's own categories live in S.cats and sit just before Other */
+const BASE=CATS.slice(),CUSTOM_IC='<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',CUSTOM_C=['#f4a7b9','#a7c7f4','#c9a7f4','#f4d0a7','#a7f4d9','#e0a7f4','#f4e7a7','#a7e3f4'];
+function syncCats(){const mine=(Array.isArray(S.cats)?S.cats:[]).map(c=>({id:c.id,n:c.n,c:c.c,ic:CUSTOM_IC,mine:true}));
+  CATS.length=0;CATS.push(...BASE.slice(0,-1),...mine,BASE[BASE.length-1]);
+  for(const k of Object.keys(CAT))delete CAT[k];for(const c of CATS)CAT[c.id]=c}
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -340,7 +362,7 @@ const short=s=>pd(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 const paise=v=>{const t=String(v??'').replace(/[₹\s]/g,'');if(!/^(\d[\d,]*)?(\.\d{1,2})?$/.test(t)||!/\d/.test(t))return null;const n=Math.round(parseFloat(t.replace(/,/g,'')||'0')*100);return isFinite(n)&&n>0&&n<=1e10?n:null};
 const sum=a=>a.reduce((s,e)=>s+e.amt,0);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const blank=()=>({entries:[],budget:null,owed:[],goals:[],saves:[],profile:null});
+const blank=()=>({entries:[],budget:null,owed:[],goals:[],saves:[],profile:null,cats:[]});
 
 /* ---------- storage: this browser always, plus the person's Claude account when available ---------- */
 let S=loadLocal(),saveOK=true,sync=DEMO?'demo':'connecting',db=null,uidP=null,col=null,shown=40,lastAdded=null,pickDate=null,pendRestore=false;
@@ -421,7 +443,8 @@ function syncHTML(){const L={ok:'<b>✓</b> Saved to your Claude account, on eve
   local:'Saved on this phone · last backup '+ago(getN(LB)),full:'Your account storage is full. Saving on this device only.',demo:'Demo copy with sample data, separate from your real data.'};
   return`<div class="sync ${['ok','demo','connecting'].includes(sync)?'':'warn'}">${['local','slow','full'].includes(sync)?'<b>!</b> ':''}${L[sync]}</div>`}
 
-function render(){
+let addCat=false,bkOpen=false,bkdOpen=false;
+function render(){syncCats();
   const t=today(),m=t.slice(0,7),mon=S.entries.filter(e=>e.date.slice(0,7)===m),monName=pd(t).toLocaleDateString('en-IN',{month:'long'});
   const by=CATS.map(c=>({...c,v:sum(mon.filter(e=>e.cat===c.id))})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v),max=by[0]?.v||1;
   const list=S.entries.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t),vis=list.slice(0,shown);
@@ -446,18 +469,20 @@ function render(){
     <div style="margin-top:12px"><label for="nt">Note (optional)</label><input id="nt" maxlength="60" placeholder="e.g. Lunch, auto" value="${esc(kNote)}"></div>
     <p class="step" style="margin-top:14px">When</p>${whenHTML()}
     <p class="step">What was it for? Tap to save${whenDate()===t?'':`, on <b>${nice(whenDate())}</b>`}</p>
-    <div class="cats">${CATS.map(c=>`<button type="button" class="cat" style="--c:${c.c}" data-cat="${c.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${c.ic}</svg>${c.n}</button>`).join('')}</div>
+    <div class="cats">${CATS.map(c=>`<button type="button" class="cat" style="--c:${c.c}" data-cat="${c.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${c.ic}</svg>${esc(c.n)}</button>`).join('')}<button type="button" class="cat addc" data-act="addcat" aria-expanded="${addCat}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add category</button></div>
+    ${addCat?`<div class="newcat"><label for="ncn">New category</label><div class="row"><input id="ncn" maxlength="20" placeholder="e.g. Gym, Books, Gifts" autocomplete="off"><button type="button" class="pri" data-act="addcatsave">Save</button><button type="button" data-act="addcatcancel">Cancel</button></div><p class="note" style="margin:6px 0 0">It stays on this phone, so it's there every time you open the app.</p></div>`:''}
    </section>
   </div><div>
    <section class="card"><div class="tot"><div><b>${rs(sum(S.entries.filter(e=>e.date===t)))}</b><span>spent today</span></div><div><b>${rs(sum(mon))}</b><span>spent in ${monName}</span></div></div>
     ${by.length?`<ul class="bars" aria-label="${monName} by category">${by.map(c=>`<li style="--c:${c.c}"><button type="button" class="catrow" data-catedit="${c.id}" aria-label="${c.n} ${rs(c.v)}, change amounts"><span>${c.n}</span><span class="t"><i style="width:${Math.max(2,c.v/max*100)}%"></i></span><span class="amt">${rs(c.v)}</span></button></li>`).join('')}</ul>`:''}
    </section>
-   <section class="card" id="bk"><h2>Backup</h2>
+   <section class="card" id="bk"><details id="bkd" ${bkdOpen||pendRestore?'open':''}><summary><span><h2 style="margin:0">Backup</h2><span class="note">Last backup: ${ago(getN(LB))}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
     <p class="note" style="margin-top:0">Your expenses live on this phone. Send a copy to your own WhatsApp chat or email so a lost or new phone doesn't mean starting again. Last backup: <b>${ago(getN(LB))}</b>.</p>
     <div class="row"><button class="pri" type="button" data-act="send">${canSend()?'Send backup to myself':'Download backup'}</button>${canSend()?'<button type="button" data-act="backup">Download instead</button>':''}</div>
     <div style="margin-top:14px"><label for="restore">New phone? Pick the backup file you sent yourself</label><input id="restore" type="file" accept=".txt,.json,text/plain,application/json"></div>
     <p class="note" style="margin:6px 0 0">On iPhone, first open the file in WhatsApp or Mail and choose <b>Save to Files</b>, then pick it here.</p>
     ${pendRestore?`<div class="row" style="margin-top:8px"><button class="pri" data-act="restoreok">Replace my data with the backup (${pendRestore.entries.length} expenses)</button><button data-act="restorecancel">Cancel</button></div>`:''}
+   </details>
    </section>
   </div></div></div>
   <div class="histtab" ${tab==="history"?"":"hidden"}>
@@ -468,7 +493,7 @@ ${analyticsHTML()}
   </div>
   <div class="frtab" ${tab==="friends"?"":"hidden"}>${friendsHTML()}</div>
   <div class="savtab" ${tab==="savings"?"":"hidden"}>${savingsHTML()}</div>
-  <div class="settab" ${tab==="settings"?"":"hidden"}><section class="card"><h2>Theme</h2><p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div></section></div>
+  <div class="settab" ${tab==="settings"?"":"hidden"}><section class="card"><h2>Your categories</h2>${(S.cats||[]).length?`<ul class="mycats">${S.cats.map(c=>`<li><span class="dot" style="--c:${c.c}"></span><span>${esc(c.n)}</span><button type="button" data-act="delcat" data-id="${c.id}">Remove</button></li>`).join('')}</ul><p class="note" style="margin:8px 0 0">Removing one moves its expenses to Other.</p>`:'<p class="note" style="margin:0">None yet. Tap <b>Add category</b> on the Add tab to make your own, like Gym or Books.</p>'}</section><section class="card"><h2>Theme</h2><p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div></section></div>
   <nav class="tabs" aria-label="Sections"><button type="button" class="tb" data-tab="add" ${tab==="add"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button><button type="button" class="tb" data-tab="savings" ${tab==="savings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Savings</button><button type="button" class="tb" data-tab="friends" ${tab==="friends"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.5 4.5"/></svg>Friends</button><button type="button" class="tb" data-tab="history" ${tab==="history"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button><button type="button" class="tb" data-tab="settings" ${tab==="settings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button></nav>`;
   lastAdded=null;
 }
@@ -676,7 +701,8 @@ document.addEventListener('change',ev=>{
   if(ev.target.id==='restore'){const f=ev.target.files[0];if(!f)return;f.text().then(x=>{const j=JSON.parse(x);
     if(!j||!Array.isArray(j.entries)||!j.entries.every(e=>e&&typeof e.amt==='number'&&/^\d{4}-\d\d-\d\d$/.test(e.date)))throw 0;
     const D=/^\d{4}-\d\d-\d\d$/,cid=v=>String(v??'').replace(/[^\w-]/g,'').slice(0,40)||uid(),num=v=>typeof v==='number'&&isFinite(v)?Math.round(v):0,jb=j.budget;
-    pendRestore={entries:j.entries.map(e=>({id:cid(e.id),date:e.date,amt:num(e.amt),cat:CAT[e.cat]?e.cat:'other',note:String(e.note||'').slice(0,60),t:+e.t||0})),
+    const rc=(Array.isArray(j.cats)?j.cats:[]).filter(c=>c&&typeof c.n==='string'&&c.n.trim()).slice(0,30).map(c=>({id:'c-'+cid(String(c.id).replace(/^c-/,'')),n:c.n.replace(/[<>&"'`]/g,'').trim().slice(0,20)||'Category',c:/^#[0-9a-f]{6}$/i.test(c.c)?c.c:CUSTOM_C[0]})),rcid=new Set(rc.map(c=>c.id));
+    pendRestore={cats:rc,entries:j.entries.map(e=>({id:cid(e.id),date:e.date,amt:num(e.amt),cat:CAT[e.cat]&&!CAT[e.cat].mine||rcid.has(e.cat)?e.cat:'other',note:String(e.note||'').slice(0,60),t:+e.t||0})),
       budget:jb&&num(jb.amt)>0?{amt:num(jb.amt),day:1,period:jb.period==='week'?'week':'month',since:D.test(jb.since)?jb.since:today(),first:jb.first&&D.test(jb.first.start)?{start:jb.first.start,amt:num(jb.first.amt)}:null}:null,
       owed:(Array.isArray(j.owed)?j.owed:[]).filter(o=>o&&typeof o.amt==='number'&&typeof o.name==='string'&&D.test(o.date)).map(o=>({id:cid(o.id),name:o.name.slice(0,30),amt:num(o.amt),date:o.date,paid:D.test(o.paid)?o.paid:null,dir:o.dir==='out'?'out':'in'})),
       goals:(Array.isArray(j.goals)?j.goals:[]).filter(g=>g&&typeof g.name==='string').map(g=>({id:cid(g.id),name:g.name.slice(0,30),target:Math.max(0,num(g.target)),created:D.test(g.created)?g.created:today()})),
@@ -692,6 +718,22 @@ setInterval(()=>{if(dayCheck())render()},30000);
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){S=loadLocal();render()}});
 /* only redraw when something changed: a redraw while the phone's file picker is open throws away the picked backup file */
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+/* the student's own categories, and remembering which backup panels are open */
+document.addEventListener('toggle',e=>{if(e.target.id==='bkn')bkOpen=e.target.open;if(e.target.id==='bkd')bkdOpen=e.target.open},true);
+function saveNewCat(){const el=document.getElementById('ncn');if(!el)return;const n=el.value.replace(/[<>&"'`]/g,'').trim().replace(/\s+/g,' ').slice(0,20);
+  if(!n){toast('Type a name first');el.focus();return}
+  if(CATS.some(c=>c.n.toLowerCase()===n.toLowerCase())){toast(`${n} is already a category`);el.focus();return}
+  const mine=Array.isArray(S.cats)?S.cats:[];if(mine.length>=30){toast('That\'s the most categories you can add');return}
+  const c={id:'c-'+uid(),n,c:CUSTOM_C[mine.length%CUSTOM_C.length]};addCat=false;
+  commit(()=>{S.cats=[...mine,c]},`${n} added. It stays on this phone.`)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.act;
+  if(a==='addcat'){addCat=!addCat;render();if(addCat)document.getElementById('ncn')?.focus()}
+  if(a==='addcatcancel'){addCat=false;render()}
+  if(a==='addcatsave')saveNewCat();
+  if(a==='delcat'){const id=b.dataset.id,c=(S.cats||[]).find(x=>x.id===id);if(!c)return;
+    commit(()=>{S.cats=S.cats.filter(x=>x.id!==id);for(const en of S.entries)if(en.cat===id)en.cat='other'},`${c.n} removed. Its expenses are now in Other.`)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ncn'){e.preventDefault();saveNewCat()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;let ch=dayCheck();if(saveOK){try{const r=localStorage.getItem(KEY);if(r&&r!==JSON.stringify(S)){S=loadLocal();ch=true}}catch(e){}}if(ch)render()});
 
 /* ---------- backup: send a copy to yourself ---------- */
@@ -703,7 +745,7 @@ function ago(ts){if(!ts)return'never';const d=Math.floor((Date.now()-ts)/864e5);
 function backupFile(){const d=pd(today()).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});return new File([JSON.stringify(S)],`Expenses backup ${d}.txt`,{type:'text/plain'})}
 let canS=null;function canSend(){if(canS===null){try{canS=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(['x'],'t.txt',{type:'text/plain'})]}))}catch(e){canS=false}}return canS}
 function needsNudge(){if(!S.entries.length||Date.now()<getN(SN))return false;const lb=getN(LB);return lb?Date.now()-lb>7*864e5:S.entries.length>=5}
-function nudgeHTML(){return needsNudge()?`<div class="install"><span><b>Back up your expenses.</b> Send a copy to yourself on WhatsApp or email. Last backup: ${ago(getN(LB))}.</span><span class="row"><button class="pri" data-act="send">${canSend()?'Send to myself':'Download backup'}</button><button class="link" data-act="later">Later</button></span></div>`:''}
+function nudgeHTML(){return needsNudge()?`<details class="install bkn" id="bkn" ${bkOpen?'open':''}><summary><span><b>Back up your expenses</b> <span class="note">Last backup: ${ago(getN(LB))}</span></span><span class="chev" aria-hidden="true">▾</span></summary><p style="margin:8px 0">Send a copy to yourself on WhatsApp or email.</p><span class="row"><button class="pri" data-act="send">${canSend()?'Send to myself':'Download backup'}</button><button class="link" data-act="later">Later</button></span></details>`:''}
 async function sendBackup(){if(!canSend())return backup();
   try{await navigator.share({files:[backupFile()],title:'Expense Tracker backup',text:'My Expense Tracker backup. To restore: open the app, go to Backup and pick this file.'});
     setN(LB,Date.now());render();toast('Backup sent. Keep that message.')}
