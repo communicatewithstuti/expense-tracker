@@ -281,6 +281,9 @@ html .tabs button.tb{min-width:56px;padding:6px 6px}
 /* warning text stays plain black or white in every theme; light bottom bar in light themes */
 :root{--warn:#141414}
 :root[data-look=dark]{--warn:#f1f1ee}
+/* Light theme: warning box matches the other themes (soft white, plain black text); calmer History bars */
+:root:not([data-look=dark]) .pace.bad{background:#f2f2ef;color:#141414}
+:root:not([data-look=dark]) .mb i{background:#e3e3de}:root:not([data-look=dark]) .cur .mb i{background:var(--acc)}
 :root[data-mood=candy]{--warn:#2c1a2a;--warnbg:#ffffffa6;--mut:#86607e}
 :root[data-mood=sunset]{--warn:#2b1208;--warnbg:#ffffff8c}
 :root[data-mood=forest]{--warn:#f3f5ea;--warnbg:#ffffff1a}
