@@ -778,6 +778,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(a==='delcat'){const id=b.dataset.id,c=(S.cats||[]).find(x=>x.id===id);if(!c)return;
     commit(()=>{S.cats=S.cats.filter(x=>x.id!==id);for(const en of S.entries)if(en.cat===id)en.cat='other'},`${c.n} removed. Its expenses are now in Other.`)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ncn'){e.preventDefault();saveNewCat()}});
+/* updates: an installed app can stay open for days, so when it comes back to the front we
+   check for a newer version and switch to it, unless the student is in the middle of something */
+const codeOf=doc=>[...doc.querySelectorAll('script:not([src]),style')].map(x=>x.textContent).join('\n');
+const MINE=codeOf(document);let lastChk=0;
+function busy(){return !!(document.getElementById('amt')?.value||document.getElementById('nt')?.value||document.getElementById('ncn')||document.getElementById('modal')?.children.length)}
+async function checkUpdate(){if(location.protocol==='file:'||!navigator.onLine||Date.now()-lastChk<60000)return;lastChk=Date.now();
+  try{navigator.serviceWorker?.getRegistration().then(g=>g&&g.update()).catch(()=>{});
+    const res=await fetch('./?fresh='+Date.now(),{cache:'no-store'});if(!res.ok)return;
+    const doc=new DOMParser().parseFromString(await res.text(),'text/html');
+    if(!doc.querySelector('script')||codeOf(doc)===MINE)return;
+    if(busy()){lastChk=0;return}
+    try{sessionStorage.setItem('exp.updated','1')}catch(e){}
+    location.reload()}catch(e){}}
+setTimeout(checkUpdate,3000);
+setInterval(()=>{if(!document.hidden)checkUpdate()},30*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+try{if(sessionStorage.getItem('exp.updated')){sessionStorage.removeItem('exp.updated');setTimeout(()=>toast('Updated to the newest version'),600)}}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;let ch=dayCheck();if(saveOK){try{const r=localStorage.getItem(KEY);if(r&&r!==JSON.stringify(S)){S=loadLocal();ch=true}}catch(e){}}if(ch)render()});
 
 /* ---------- backup: send a copy to yourself ---------- */
