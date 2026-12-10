@@ -239,7 +239,9 @@ details.bkn{display:block}
 .mycats{list-style:none;margin:0;padding:0}
 .mycats li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .mycats li:first-child{border-top:0}
-.mycats li span:nth-child(2){flex:1}
+.mycats li span:nth-child(3){flex:1}
+.mycats .myic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mycats .myic circle{fill:currentColor;stroke:none}
 .mycats .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
 /* Settings tab: theme cards */
 .settab{max-width:640px;margin:0 auto}
@@ -343,8 +345,60 @@ const CATS=[
 const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 /* the student's own categories live in S.cats and sit just before Other */
-const BASE=CATS.slice(),CUSTOM_IC='<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',CUSTOM_C=['#f4a7b9','#a7c7f4','#c9a7f4','#f4d0a7','#a7f4d9','#e0a7f4','#f4e7a7','#a7e3f4'];
-function syncCats(){const mine=(Array.isArray(S.cats)?S.cats:[]).map(c=>({id:c.id,n:c.n,c:c.c,ic:CUSTOM_IC,mine:true}));
+const BASE=CATS.slice(),CUSTOM_C=['#f4a7b9','#a7c7f4','#c9a7f4','#f4d0a7','#a7f4d9','#e0a7f4','#f4e7a7','#a7e3f4'];
+/* a student's own category gets an icon picked from its name; unknown names get a tag */
+const ICONS={
+ gym:'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
+ books:'<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>',
+ gift:'<path d="M4 11h16v9H4z"/><path d="M3 7h18v4H3z"/><path d="M12 7v13"/><path d="M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
+ coffee:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2"/><path d="M9 3c-1 1.5 1 2.5 0 4M13 3c-1 1.5 1 2.5 0 4"/>',
+ phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+ pet:'<circle cx="7" cy="10" r="1.6"/><circle cx="17" cy="10" r="1.6"/><circle cx="10" cy="6" r="1.6"/><circle cx="14" cy="6" r="1.6"/><path d="M12 12c-3 0-5 3-5 5.5 0 1.5 1.5 2 2.5 1.5s2-.7 2.5-.7 1.5.2 2.5.7 2.5 0 2.5-1.5C17 15 15 12 12 12z"/>',
+ music:'<path d="M9 18V5l11-2v13"/><path d="M9 18a2.5 2.5 0 1 1-2.5-2.5A2.5 2.5 0 0 1 9 18zM20 16a2.5 2.5 0 1 1-2.5-2.5A2.5 2.5 0 0 1 20 16z"/>',
+ game:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".9"/><circle cx="18" cy="13.5" r=".9"/>',
+ movie:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+ salon:'<path d="M8 7.5L20 18M8 16.5L20 6"/><path d="M8.5 6a2.5 2.5 0 1 1-2.5-2.5A2.5 2.5 0 0 1 8.5 6zM8.5 18a2.5 2.5 0 1 1-2.5-2.5A2.5 2.5 0 0 1 8.5 18z"/>',
+ clothes:'<path d="M8 3l-5 3 2 4 3-1v12h8V9l3 1 2-4-5-3c0 2-2 3-4 3S8 5 8 3z"/>',
+ study:'<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
+ laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19"/>',
+ bike:'<path d="M9.5 16a3.5 3.5 0 1 1-3.5-3.5A3.5 3.5 0 0 1 9.5 16zM21.5 16a3.5 3.5 0 1 1-3.5-3.5 3.5 3.5 0 0 1 3.5 3.5z"/><path d="M6 16l4-7h5l3 7M10 9l3 7h-7M14 6h3"/>',
+ trip:'<path d="M2.5 13l19-8-5 15-4-6z"/><path d="M12.5 14l9-9"/>',
+ party:'<path d="M12 3a5 5 0 0 1 5 5c0 4-3 7-5 7s-5-3-5-7a5 5 0 0 1 5-5z"/><path d="M12 15c0 2-2 3-2 6"/>',
+ medicine:'<path d="M4.9 14.1l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a3.5 3.5 0 0 1-5-5z"/><path d="M9.5 9.5l5 5"/>',
+ recharge:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ snacks:'<path d="M12 21L3 5c6-3 12-3 18 0z"/><circle cx="10" cy="9" r="1"/><circle cx="14" cy="12" r="1"/>',
+ sports:'<circle cx="12" cy="12" r="9" fill="none" style="fill:none;stroke:currentColor"/><path d="M3.5 9h17M3.5 15h17M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M14.5 12a2.5 2.5 0 1 1-2.5-2.5 2.5 2.5 0 0 1 2.5 2.5z"/>',
+ camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M15.5 13a3.5 3.5 0 1 1-3.5-3.5 3.5 3.5 0 0 1 3.5 3.5z"/>',
+ plant:'<path d="M12 21v-8"/><path d="M12 13c0-5 4-8 8-8 0 5-4 8-8 8zM12 15c0-4-3-6-7-6 0 4 3 6 7 6z"/>',
+ tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'};
+/* checked in order: the first match wins, so more specific words come first */
+const ICON_WORDS=[
+ ['recharge',/recharge|data pack|top ?up|wifi|wi-fi|internet|broadband|jio|airtel|\bvi\b|electricity|bijli/],
+ ['phone',/phone|mobile|iphone|android|sim\b|earphone|headphone|airpods|charger/],
+ ['laptop',/laptop|computer|\bpc\b|software|subscription|app\b|apps\b|tech|gadget|electronic/],
+ ['gym',/gym|workout|fitness|yoga|protein|supplement|zumba|dance class|exercise/],
+ ['sports',/sport|cricket|football|badminton|tennis|swim|turf|match|ball/],
+ ['books',/book|kitab|novel|library|stationery|notebook|xerox|photocop|print/],
+ ['study',/study|class|course|tuition|coaching|exam|\bfees?\b|college|school|pen\b|pencil|assignment|project/],
+ ['coffee',/coffee|chai|\btea\b|cafe|café|starbucks|ccd|juice|drink|cold drink/],
+ ['snacks',/snack|pizza|burger|maggi|samosa|chips|vada|pav|momo|dessert|ice ?cream|sweet|chocolate|bakery|zomato|swiggy|outside food|eating out|canteen/],
+ ['gift',/gift|present|donat|charity|temple|mandir|puja|pooja/],
+ ['party',/party|birthday|celebrat|\btreats?\b|night out|club|fest|festival|diwali|holi/],
+ ['movie',/movie|cinema|film|netflix|prime|hotstar|\bott\b|show|concert|ticket/],
+ ['music',/music|spotify|song|guitar|instrument|gaana|wynk/],
+ ['game',/game|gaming|playstation|\bps5\b|xbox|steam|bgmi|pubg|valorant/],
+ ['clothes',/cloth|kapde|shirt|tshirt|t-shirt|jeans|dress|kurta|shoe|footwear|fashion|myntra|laundry|dhobi|ironing/],
+ ['salon',/salon|parlour|parlor|haircut|hair|beauty|makeup|make-up|skincare|skin care|cosmetic|grooming|nails/],
+ ['medicine',/medic|treatment|therapy|dawa|dawai|pharma|chemist|doctor|clinic|hospital|\bpills?\b|tablet|dental|dentist/],
+ ['bike',/bike|cycle|scooty|scooter|petrol|fuel|diesel|parking|service|repair/],
+ ['trip',/trip|travel abroad|vacation|holiday|flight|\bgoa\b|tour|hostel stay|hotel|outing/],
+ ['pet',/pet|dog|cat\b|puppy|kitten|\bvet\b/],
+ ['plant',/plant|garden|flower|nursery/],
+ ['camera',/camera|photo|photography|lens/],
+ ['cash',/cash|atm|loan|\bemi\b|rent share|savings|invest|sip\b|stock|crypto|\blend|borrow|split/]];
+function pickIcon(name){const n=String(name).toLowerCase();for(const [k,re] of ICON_WORDS)if(re.test(n))return k;return'tag'}
+function syncCats(){const mine=(Array.isArray(S.cats)?S.cats:[]).map(c=>({id:c.id,n:c.n,c:c.c,ic:ICONS[pickIcon(c.n)],mine:true}));
   CATS.length=0;CATS.push(...BASE.slice(0,-1),...mine,BASE[BASE.length-1]);
   for(const k of Object.keys(CAT))delete CAT[k];for(const c of CATS)CAT[c.id]=c}
 const pad=n=>String(n).padStart(2,'0');
@@ -470,7 +524,7 @@ function render(){syncCats();
     <p class="step" style="margin-top:14px">When</p>${whenHTML()}
     <p class="step">What was it for? Tap to save${whenDate()===t?'':`, on <b>${nice(whenDate())}</b>`}</p>
     <div class="cats">${CATS.map(c=>`<button type="button" class="cat" style="--c:${c.c}" data-cat="${c.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${c.ic}</svg>${esc(c.n)}</button>`).join('')}<button type="button" class="cat addc" data-act="addcat" aria-expanded="${addCat}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add category</button></div>
-    ${addCat?`<div class="newcat"><label for="ncn">New category</label><div class="row"><input id="ncn" maxlength="20" placeholder="e.g. Gym, Books, Gifts" autocomplete="off"><button type="button" class="pri" data-act="addcatsave">Save</button><button type="button" data-act="addcatcancel">Cancel</button></div><p class="note" style="margin:6px 0 0">It stays on this phone, so it's there every time you open the app.</p></div>`:''}
+    ${addCat?`<div class="newcat"><label for="ncn">New category</label><div class="row"><input id="ncn" maxlength="20" placeholder="e.g. Gym, Books, Gifts" autocomplete="off"><button type="button" class="pri" data-act="addcatsave">Save</button><button type="button" data-act="addcatcancel">Cancel</button></div><p class="note" style="margin:6px 0 0">It stays on this phone, and we pick an icon to match the name.</p></div>`:''}
    </section>
   </div><div>
    <section class="card"><div class="tot"><div><b>${rs(sum(S.entries.filter(e=>e.date===t)))}</b><span>spent today</span></div><div><b>${rs(sum(mon))}</b><span>spent in ${monName}</span></div></div>
@@ -493,7 +547,7 @@ ${analyticsHTML()}
   </div>
   <div class="frtab" ${tab==="friends"?"":"hidden"}>${friendsHTML()}</div>
   <div class="savtab" ${tab==="savings"?"":"hidden"}>${savingsHTML()}</div>
-  <div class="settab" ${tab==="settings"?"":"hidden"}><section class="card"><h2>Your categories</h2>${(S.cats||[]).length?`<ul class="mycats">${S.cats.map(c=>`<li><span class="dot" style="--c:${c.c}"></span><span>${esc(c.n)}</span><button type="button" data-act="delcat" data-id="${c.id}">Remove</button></li>`).join('')}</ul><p class="note" style="margin:8px 0 0">Removing one moves its expenses to Other.</p>`:'<p class="note" style="margin:0">None yet. Tap <b>Add category</b> on the Add tab to make your own, like Gym or Books.</p>'}</section><section class="card"><h2>Theme</h2><p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div></section></div>
+  <div class="settab" ${tab==="settings"?"":"hidden"}><section class="card"><h2>Your categories</h2>${(S.cats||[]).length?`<ul class="mycats">${S.cats.map(c=>`<li><span class="dot" style="--c:${c.c}"></span><svg class="myic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[pickIcon(c.n)]}</svg><span>${esc(c.n)}</span><button type="button" data-act="delcat" data-id="${c.id}">Remove</button></li>`).join('')}</ul><p class="note" style="margin:8px 0 0">Removing one moves its expenses to Other.</p>`:'<p class="note" style="margin:0">None yet. Tap <b>Add category</b> on the Add tab to make your own, like Gym or Books.</p>'}</section><section class="card"><h2>Theme</h2><p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div></section></div>
   <nav class="tabs" aria-label="Sections"><button type="button" class="tb" data-tab="add" ${tab==="add"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button><button type="button" class="tb" data-tab="savings" ${tab==="savings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Savings</button><button type="button" class="tb" data-tab="friends" ${tab==="friends"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.5 4.5"/></svg>Friends</button><button type="button" class="tb" data-tab="history" ${tab==="history"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button><button type="button" class="tb" data-tab="settings" ${tab==="settings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button></nav>`;
   lastAdded=null;
 }
