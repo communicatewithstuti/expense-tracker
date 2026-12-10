@@ -278,6 +278,18 @@ html .tabs button.tb{min-width:56px;padding:6px 6px}
 :root[data-mood=sunset] .left .big .neg,:root[data-mood=candy] .left .big .neg{color:#a8400c}
 :root[data-mood=sunset] .pace,:root[data-mood=candy] .pace{background:#ffffff66}
 
+/* text colours matched to each theme: warnings, muted text and the bottom bar */
+:root[data-mood=candy]{--warn:#9c2c63;--warnbg:#ffffffa6;--mut:#86607e}
+:root[data-mood=sunset]{--warn:#9a2f0c;--warnbg:#ffffff8c}
+:root[data-mood=forest]{--warn:#f3d19c;--warnbg:#ffffff1a}
+:root[data-mood=midnight]{--warn:#5b1d4a;--warnbg:#ffffffa6}
+:root[data-mood=candy] .left .big .neg{color:#9c2c63}
+:root[data-mood=sunset] .left .big .neg{color:#8a2a0a}
+:root[data-mood=candy] .pace.bad,:root[data-mood=sunset] .pace.bad,:root[data-mood=midnight] .pace.bad,:root[data-mood=forest] .pace.bad{background:var(--warnbg);color:var(--warn)}
+:root:not([data-look=dark]) .tabs,:root[data-mood=sunset] .tabs,:root[data-mood=forest] .tabs,:root[data-mood=candy] .tabs{background:color-mix(in srgb,var(--card) 88%,transparent);border-color:var(--line);box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 14%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root[data-mood=midnight] .tabs{background:#141a3af0;border-color:#262e5e}
+:root[data-mood] .tabs button.tb:not([aria-current=page]),:root:not([data-look=dark]) .tabs button.tb:not([aria-current=page]){color:var(--mut)}
+
 /* Light-based themes: the app only styled these parts for its dark look */
 :root:not([data-look=dark]) button.catrow{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:44px;padding:4px 0;background:none;border:0;border-radius:10px;color:var(--ink);font-size:14px;font-weight:500;text-align:left;box-shadow:none}
 :root:not([data-look=dark]) button.rhd{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:10px;background:none;border:0;border-radius:0;box-shadow:none;min-height:44px;padding:8px 0;color:var(--ink);text-align:left;font-weight:400;cursor:pointer;flex-wrap:wrap}
