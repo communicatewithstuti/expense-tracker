@@ -234,6 +234,7 @@ body{min-height:100svh}
 .mycats li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .mycats li:first-child{border-top:0}
 .mycats li span:nth-child(3){flex:1}
+.corder li>span:nth-child(2){flex:1}.corder .mv{display:flex;gap:6px}.corder .mv button{min-width:44px;min-height:40px;padding:0;font-size:18px;line-height:1}.corder .mv button:disabled{opacity:.3}
 .mycats .myic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .mycats .myic circle{fill:currentColor;stroke:none}
 .mycats .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
@@ -381,6 +382,7 @@ const ICONS={
  cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M14.5 12a2.5 2.5 0 1 1-2.5-2.5 2.5 2.5 0 0 1 2.5 2.5z"/>',
  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M15.5 13a3.5 3.5 0 1 1-3.5-3.5 3.5 3.5 0 0 1 3.5 3.5z"/>',
  plant:'<path d="M12 21v-8"/><path d="M12 13c0-5 4-8 8-8 0 5-4 8-8 8zM12 15c0-4-3-6-7-6 0 4 3 6 7 6z"/>',
+ family:'<circle cx="8" cy="7" r="3" fill="none" style="fill:none;stroke:currentColor"/><circle cx="17" cy="9" r="2.4" fill="none" style="fill:none;stroke:currentColor"/><path d="M2.5 20v-2a5.5 5.5 0 0 1 11 0v2M14 20v-1.5a3.5 3.5 0 0 1 7 0V20"/>',
  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'};
 /* checked in order: the first match wins, so more specific words come first */
 const ICON_WORDS=[
@@ -403,6 +405,7 @@ const ICON_WORDS=[
  ['medicine',/medic|treatment|therapy|dawa|dawai|pharma|chemist|doctor|clinic|hospital|\bpills?\b|tablet|dental|dentist/],
  ['bike',/bike|cycle|scooty|scooter|petrol|fuel|diesel|parking|service|repair/],
  ['trip',/trip|travel abroad|vacation|holiday|flight|\bgoa\b|tour|hostel stay|hotel|outing/],
+ ['family',/famil|parent|mom\b|mum\b|mummy|mother|papa|dad\b|father|kids?\b|child|baby|sibling|brother|sister|bhai|didi|ghar\b|home\b/],
  ['pet',/pet|dog|cat\b|puppy|kitten|\bvet\b/],
  ['plant',/plant|garden|flower|nursery/],
  ['camera',/camera|photo|photography|lens/],
@@ -410,6 +413,9 @@ const ICON_WORDS=[
 function pickIcon(name){const n=String(name).toLowerCase();for(const [k,re] of ICON_WORDS)if(re.test(n))return k;return'tag'}
 function syncCats(){const mine=(Array.isArray(S.cats)?S.cats:[]).map(c=>({id:c.id,n:c.n,c:c.c,ic:ICONS[pickIcon(c.n)],mine:true}));
   CATS.length=0;CATS.push(...BASE.slice(0,-1),...mine,BASE[BASE.length-1]);
+  /* the student's own order from Settings; a category not in it yet sits just before Other */
+  const ord=Array.isArray(S.order)?S.order:[];if(ord.length){const pos=new Map(ord.map((id,i)=>[id,i])),def=new Map(CATS.map((c,i)=>[c.id,i])),
+    rank=c=>(pos.has(c.id)?pos.get(c.id):(pos.has('other')?pos.get('other')-.5:1e3))+def.get(c.id)*1e-4;CATS.sort((a,b)=>rank(a)-rank(b))}
   for(const k of Object.keys(CAT))delete CAT[k];for(const c of CATS)CAT[c.id]=c}
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -426,7 +432,7 @@ const short=s=>pd(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 const paise=v=>{const t=String(v??'').replace(/[₹\s]/g,'');if(!/^(\d[\d,]*)?(\.\d{1,2})?$/.test(t)||!/\d/.test(t))return null;const n=Math.round(parseFloat(t.replace(/,/g,'')||'0')*100);return isFinite(n)&&n>0&&n<=1e10?n:null};
 const sum=a=>a.reduce((s,e)=>s+e.amt,0);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const blank=()=>({entries:[],budget:null,owed:[],goals:[],saves:[],profile:null,cats:[]});
+const blank=()=>({entries:[],budget:null,owed:[],goals:[],saves:[],profile:null,cats:[],order:[]});
 
 /* ---------- storage: this browser always, plus the person's Claude account when available ---------- */
 let S=loadLocal(),saveOK=true,sync=DEMO?'demo':'connecting',db=null,uidP=null,col=null,shown=40,lastAdded=null,pickDate=null,pendRestore=false;
@@ -548,7 +554,7 @@ ${analyticsHTML()}
   </div>
   <div class="frtab" ${tab==="friends"?"":"hidden"}>${friendsHTML()}</div>
   <div class="savtab" ${tab==="savings"?"":"hidden"}>${savingsHTML()}</div>
-  <div class="settab" ${tab==="settings"?"":"hidden"}><section class="card"><h2>Your categories</h2>${(S.cats||[]).length?`<ul class="mycats">${S.cats.map(c=>`<li><span class="dot" style="--c:${c.c}"></span><svg class="myic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[pickIcon(c.n)]}</svg><span>${esc(c.n)}</span><button type="button" data-act="delcat" data-id="${c.id}">Remove</button></li>`).join('')}</ul><p class="note" style="margin:8px 0 0">Removing one moves its expenses to Other.</p>`:'<p class="note" style="margin:0">None yet. Tap <b>Add category</b> on the Add tab to make your own, like Gym or Books.</p>'}</section><section class="card"><h2>Theme</h2><p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div></section>
+  <div class="settab" ${tab==="settings"?"":"hidden"}><section class="card"><h2>Your categories</h2>${(S.cats||[]).length?`<ul class="mycats">${S.cats.map(c=>`<li><span class="dot" style="--c:${c.c}"></span><svg class="myic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[pickIcon(c.n)]}</svg><span>${esc(c.n)}</span><button type="button" data-act="delcat" data-id="${c.id}">Remove</button></li>`).join('')}</ul><p class="note" style="margin:8px 0 0">Removing one moves its expenses to Other.</p>`:'<p class="note" style="margin:0">None yet. Tap <b>Add category</b> on the Add tab to make your own, like Gym or Books.</p>'}</section><section class="card"><h2>Order of categories</h2><p class="note" style="margin:0 0 6px">Put the ones you use most at the top. This is the order on the Add tab.</p><ul class="mycats corder">${CATS.map((c,i)=>`<li><svg class="myic" viewBox="0 0 24 24" aria-hidden="true">${c.ic}</svg><span>${esc(c.n)}</span><span class="mv"><button type="button" data-act="catup" data-id="${c.id}" aria-label="Move ${esc(c.n)} up" ${i?'':'disabled'}>↑</button><button type="button" data-act="catdn" data-id="${c.id}" aria-label="Move ${esc(c.n)} down" ${i<CATS.length-1?'':'disabled'}>↓</button></span></li>`).join('')}</ul>${(S.order||[]).length?'<button type="button" class="link" data-act="catreset" style="margin-top:6px">Back to the usual order</button>':''}</section><section class="card"><h2>Theme</h2><p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div></section>
    <section class="card" id="bk"><h2>Backup</h2>
     <p class="note" style="margin-top:0">Your expenses live on this phone. Send a copy to your own WhatsApp chat or email so a lost or new phone doesn't mean starting again. Last backup: <b>${ago(getN(LB))}</b>.</p>
     <div class="row"><button class="pri" type="button" data-act="send">${canSend()?'Send backup to myself':'Download backup'}</button>${canSend()?'<button type="button" data-act="backup">Download instead</button>':''}</div>
@@ -768,6 +774,7 @@ document.addEventListener('change',ev=>{
       owed:(Array.isArray(j.owed)?j.owed:[]).filter(o=>o&&typeof o.amt==='number'&&typeof o.name==='string'&&D.test(o.date)).map(o=>({id:cid(o.id),name:o.name.slice(0,30),amt:num(o.amt),date:o.date,paid:D.test(o.paid)?o.paid:null,dir:o.dir==='out'?'out':'in'})),
       goals:(Array.isArray(j.goals)?j.goals:[]).filter(g=>g&&typeof g.name==='string').map(g=>({id:cid(g.id),name:g.name.slice(0,30),target:Math.max(0,num(g.target)),created:D.test(g.created)?g.created:today()})),
       saves:(Array.isArray(j.saves)?j.saves:[]).filter(x=>x&&typeof x.amt==='number'&&D.test(x.date)).map(x=>({id:cid(x.id),goal:cid(x.goal),amt:num(x.amt),date:x.date,t:+x.t||0})),
+      order:(Array.isArray(j.order)?j.order:[]).filter(x=>typeof x==='string').map(x=>x.replace(/[^\w-]/g,'').slice(0,40)).slice(0,60),
       profile:j.profile&&typeof j.profile.name==='string'&&j.profile.name.trim()?{name:j.profile.name.trim().slice(0,30)}:null};render()}).catch(()=>toast('That file isn\'t an Obolo backup'))}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeSheet();if(ev.key==='Enter'&&(ev.target.id==='amt'||ev.target.id==='nt')){ev.preventDefault();document.querySelector('.cat')?.focus()}});
@@ -791,6 +798,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(a==='addcat'){addCat=!addCat;render();if(addCat)document.getElementById('ncn')?.focus()}
   if(a==='addcatcancel'){addCat=false;render()}
   if(a==='addcatsave')saveNewCat();
+  if(a==='catup'||a==='catdn'){const ids=CATS.map(c=>c.id),i=ids.indexOf(b.dataset.id),j=a==='catup'?i-1:i+1;if(i<0||j<0||j>=ids.length)return;
+    [ids[i],ids[j]]=[ids[j],ids[i]];commit(()=>{S.order=ids},'',false);
+    const again=document.querySelector(`[data-act="${a}"][data-id="${b.dataset.id}"]`);(again&&!again.disabled?again:document.querySelector(`[data-act][data-id="${b.dataset.id}"]:not([disabled])`))?.focus({preventScroll:true});return}
+  if(a==='catreset'){commit(()=>{S.order=[]},'Back to the usual order');return}
   if(a==='delcat'){const id=b.dataset.id,c=(S.cats||[]).find(x=>x.id===id);if(!c)return;
     commit(()=>{S.cats=S.cats.filter(x=>x.id!==id);for(const en of S.entries)if(en.cat===id)en.cat='other'},`${c.n} removed. Its expenses are now in Other.`)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ncn'){e.preventDefault();saveNewCat()}});
