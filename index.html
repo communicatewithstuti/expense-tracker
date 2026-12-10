@@ -193,7 +193,7 @@ html .tabs button.tb[aria-current=page]{background:var(--acc);color:var(--onacc)
 :root[data-look=dark] .left input,:root[data-look=dark] .left select{background:#ffffffd9;color:#161616;border-color:transparent}
 :root[data-look=dark] .left .big .neg{color:#a8400c}
 :root[data-look=dark] .pace{background:#16161614;color:#161616}
-:root[data-look=dark] .pace.good{background:#161616;color:#e4ebae}:root[data-look=dark] .pace.bad{background:#161616;color:#ffb08a}
+:root[data-look=dark] .pace.good{background:#161616;color:#e4ebae}:root[data-look=dark] .pace.bad{background:#161616;color:#f1f1ee}
 :root[data-look=dark] .meter i.bad{background:#a8400c}
 :root[data-look=dark] .cat{background:var(--tile);border-color:transparent;color:var(--mut)}
 :root[data-look=dark] .cat svg{color:var(--ink);opacity:.9}
@@ -278,14 +278,15 @@ html .tabs button.tb{min-width:56px;padding:6px 6px}
 :root[data-mood=sunset] .left .big .neg,:root[data-mood=candy] .left .big .neg{color:#a8400c}
 :root[data-mood=sunset] .pace,:root[data-mood=candy] .pace{background:#ffffff66}
 
-/* text colours matched to each theme: warnings, muted text and the bottom bar */
-:root[data-mood=candy]{--warn:#9c2c63;--warnbg:#ffffffa6;--mut:#86607e}
-:root[data-mood=sunset]{--warn:#9a2f0c;--warnbg:#ffffff8c}
-:root[data-mood=forest]{--warn:#f3d19c;--warnbg:#ffffff1a}
-:root[data-mood=midnight]{--warn:#5b1d4a;--warnbg:#ffffffa6}
-:root[data-mood=candy] .left .big .neg{color:#9c2c63}
-:root[data-mood=sunset] .left .big .neg{color:#8a2a0a}
-:root[data-mood=candy] .pace.bad,:root[data-mood=sunset] .pace.bad,:root[data-mood=midnight] .pace.bad,:root[data-mood=forest] .pace.bad{background:var(--warnbg);color:var(--warn)}
+/* warning text stays plain black or white in every theme; light bottom bar in light themes */
+:root{--warn:#141414}
+:root[data-look=dark]{--warn:#f1f1ee}
+:root[data-mood=candy]{--warn:#2c1a2a;--warnbg:#ffffffa6;--mut:#86607e}
+:root[data-mood=sunset]{--warn:#2b1208;--warnbg:#ffffff8c}
+:root[data-mood=forest]{--warn:#f3f5ea;--warnbg:#ffffff1a}
+:root[data-mood=midnight]{--warn:#12163a;--warnbg:#ffffffa6}
+:root[data-mood=candy] .left .big .neg,:root[data-mood=sunset] .left .big .neg{color:var(--heroink)}
+:root[data-mood] .pace.bad{background:var(--warnbg);color:var(--warn)}
 :root:not([data-look=dark]) .tabs,:root[data-mood=sunset] .tabs,:root[data-mood=forest] .tabs,:root[data-mood=candy] .tabs{background:color-mix(in srgb,var(--card) 88%,transparent);border-color:var(--line);box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 14%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 :root[data-mood=midnight] .tabs{background:#141a3af0;border-color:#262e5e}
 :root[data-mood] .tabs button.tb:not([aria-current=page]),:root:not([data-look=dark]) .tabs button.tb:not([aria-current=page]){color:var(--mut)}
