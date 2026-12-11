@@ -88,6 +88,9 @@ button.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc);font
 button.pri:hover{background:#a6e536}
 button.link{background:none;border:0;padding:4px 0;min-height:0;text-decoration:underline;color:var(--mut);font-weight:500}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+/* Settings: every section folds open and shut from its title */
+/* extra class repeats outrank the dark theme's grey button background, hover included */
+:root button.sechd.sechd.sechd{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;cursor:pointer;color:var(--ink)}.sechd .st{flex:1}.sechd .ss{font:500 14px/1.2 "Inter",sans-serif;letter-spacing:0;color:var(--mut);white-space:nowrap}.sechd .cv{width:20px;height:20px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.sechd[aria-expanded=true] .cv{transform:rotate(180deg)}:root button.sechd.sechd.sechd:focus-visible{outline:3px solid var(--acc);outline-offset:4px;border-radius:8px}.card.sec h2{margin:0}.sec .sb{margin-top:12px}
 .row>div{flex:1 1 140px}
 .tot{display:flex;flex-wrap:wrap;gap:4px 32px;margin-bottom:6px}.tot b{font:800 30px/1.1 "Inter Tight",sans-serif;letter-spacing:-.03em}.tot span{font-size:13px;color:var(--mut);display:block}
 .bars{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
@@ -430,7 +433,7 @@ const short=s=>pd(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 const paise=v=>{const t=String(v??'').replace(/[₹\s]/g,'');if(!/^(\d[\d,]*)?(\.\d{1,2})?$/.test(t)||!/\d/.test(t))return null;const n=Math.round(parseFloat(t.replace(/,/g,'')||'0')*100);return isFinite(n)&&n>0&&n<=1e10?n:null};
 const sum=a=>a.reduce((s,e)=>s+e.amt,0);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const blank=()=>({entries:[],budget:null,owed:[],goals:[],saves:[],profile:null,cats:[]});
+const blank=()=>({entries:[],budget:null,owed:[],goals:[],saves:[],profile:null,cats:[],extra:[]});
 
 /* ---------- storage: this browser always, plus the person's Claude account when available ---------- */
 let S=loadLocal(),saveOK=true,sync=DEMO?'demo':'connecting',db=null,uidP=null,col=null,shown=40,lastAdded=null,pickDate=null,pendRestore=false;
@@ -438,7 +441,7 @@ function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Arr
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOK=true}catch(e){saveOK=false}}
 const months=s=>[...new Set(s.entries.map(e=>e.date.slice(0,7)))];
 const monthBody=(s,m)=>({entries:s.entries.filter(e=>e.date.slice(0,7)===m)});
-const setBody=s=>({budget:s.budget,owed:s.owed,goals:s.goals,saves:s.saves,profile:s.profile});
+const setBody=s=>({budget:s.budget,owed:s.owed,goals:s.goals,saves:s.saves,profile:s.profile,extra:s.extra||[]});
 const queues={};
 function write(id,body){const ref=col.doc(id);queues[id]=(queues[id]||Promise.resolve()).then(()=>body?ref.set(body):ref.delete()).catch(async e=>{
   if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*800));try{return body?await ref.set(body):await ref.delete()}catch(e2){e=e2}}
@@ -462,7 +465,7 @@ async function connect(){if(DEMO||!window.claude?.use){sync='local';render();ret
       if(!snap.metadata.fromCache)clearTimeout(timer);
       if(first&&!snap.metadata.fromCache){first=false;
         if(snap.empty&&(S.entries.length||S.budget||S.owed.length||S.goals.length||S.profile)){sync='ok';persist(blank(),S);render();return}}
-      const n=blank();for(const d of snap.docs){const b=d.data()||{};if(d.id==='settings'){n.budget=b.budget||null;n.owed=Array.isArray(b.owed)?b.owed:[];n.goals=Array.isArray(b.goals)?b.goals:[];n.saves=Array.isArray(b.saves)?b.saves:[];n.profile=b.profile&&typeof b.profile.name==='string'?b.profile:null}else if(Array.isArray(b.entries))n.entries.push(...b.entries)}
+      const n=blank();for(const d of snap.docs){const b=d.data()||{};if(d.id==='settings'){n.budget=b.budget||null;n.owed=Array.isArray(b.owed)?b.owed:[];n.goals=Array.isArray(b.goals)?b.goals:[];n.saves=Array.isArray(b.saves)?b.saves:[];n.profile=b.profile&&typeof b.profile.name==='string'?b.profile:null;n.extra=Array.isArray(b.extra)?b.extra:[]}else if(Array.isArray(b.entries))n.entries.push(...b.entries)}
       if(snap.metadata.fromCache&&first)return;
       first=false;S=n;saveLocal();if(sync!=='local'&&sync!=='full')sync='ok';render()},
      e=>{clearTimeout(timer);sync='local';render()})
@@ -483,11 +486,13 @@ function money(){const B=S.budget;if(!B)return null;const t=today(),P=period(t,B
   const lent=sum(S.owed.filter(o=>o.dir!=='out'&&!o.paid&&o.date>=start));
   const back=sum(S.owed.filter(o=>o.dir!=='out'&&o.paid&&o.date<start&&o.paid>=start));
   const saved=sum(S.saves.filter(x=>x.date>=start&&x.date<=P.end));
-  const left=amt-spent-lent+back-saved,days=diff(P.end,t)+1;
+  /* extra money received this month, like money from home */
+  const extra=sum((S.extra||[]).filter(x=>x.date>=start&&x.date<=P.end)),total=B.amt+extra;
+  const left=amt+extra-spent-lent+back-saved,days=diff(P.end,t)+1;
   /* pace uses everyday spending only: rent, mess and bills are one-off monthly payments */
   const from=B.since&&B.since>start?B.since:start,daily=sum(S.entries.filter(e=>inP(e.date)&&e.date>=from&&e.cat!=='rent'&&e.cat!=='bills'));
   const el=Math.max(1,diff(t,from)+1),avg=daily/el;
-  return{B,amt,start,end:P.end,spent,lent,left,days,perDay:left/days,avg,used:Math.min(1,Math.max(0,(B.amt-left)/Math.max(B.amt,1))),gone:Math.max(0,B.amt-left),saved}}
+  return{B,amt,start,end:P.end,spent,lent,left,days,perDay:left/days,avg,used:Math.min(1,Math.max(0,(total-left)/Math.max(total,1))),gone:Math.max(0,total-left),saved,extra,total}}
 
 function moneyHTML(){const M=money(),t=today();
   if(!M||editBudget)return setupHTML(false);
@@ -503,7 +508,7 @@ function moneyHTML(){const M=money(),t=today();
      :`<p class="pace good">On track. At your pace (${rs(M.avg)} a day) it lasts the whole ${PW()}.</p>`}
   return`<section class="card left" aria-label="Money left"><div class="big"><b class="${M.left<0?'neg':''}">${rs(M.left)} left</b><span>· ${M.days} day${M.days===1?'':'s'} · ${M.left>0?rs(M.perDay)+'/day':'₹0/day'}</span></div>
    <div class="meter"><i class="${M.left<=0?'bad':''}" style="width:${(M.used*100).toFixed(1)}%"></i></div>${pace}
-   <p class="note" style="margin:6px 0 0">${rs(M.gone)} used of ${rs(M.B.amt)}${M.B.period==='week'?' this week':''}${M.lent?` · ${rs(M.lent)} lent out`:''}${M.saved>0?` · ${rs(M.saved)} saved`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
+   <p class="note" style="margin:6px 0 0">${rs(M.gone)} used of ${rs(M.total)}${M.extra?` (${rs(M.extra)} extra)`:''}${M.B.period==='week'?' this week':''}${M.lent?` · ${rs(M.lent)} lent out`:''}${M.saved>0?` · ${rs(M.saved)} saved`:''} · <button class="link" data-act="editbud">Change</button></p></section>`}
 const subOut=(ev,f)=>{const b=ev.submitter||(lastSub&&lastSub.form===f?lastSub:null);lastSub=null;return!!b&&b.name==='out'};
 let lastSub=null,bigOK=null,editBudget=false,tab=['add','savings','friends','history','settings'].includes(new URLSearchParams(location.search).get('tab'))?new URLSearchParams(location.search).get('tab'):'add';
 
@@ -512,6 +517,17 @@ function syncHTML(){const L={ok:'<b>✓</b> Saved to your Claude account, on eve
   return`<div class="sync ${['ok','demo','connecting'].includes(sync)?'':'warn'}">${['local','slow','full'].includes(sync)?'<b>!</b> ':''}${L[sync]}</div>`}
 
 let addCat=false;
+/* Settings sections start closed; this remembers which ones are open while the app is open */
+const secOpen=new Set();
+function sec(id,title,summary,body){const o=secOpen.has(id);
+  return`<section class="card sec" id="sec-${id}"><h2><button type="button" class="sechd" data-sec="${id}" aria-expanded="${o}" aria-controls="sb-${id}"><span class="st">${title}</span>${summary?`<span class="ss">${summary}</span>`:''}<svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2><div class="sb" id="sb-${id}" ${o?'':'hidden'}>${body}</div></section>`}
+function pocketHTML(){const B=S.budget;if(!B)return'<p class="note" style="margin:0">Set your pocket money on the Add tab first.</p>';const w=PW();
+  return`<form id="pmf"><label for="pma">${w==='week'?'Weekly':'Monthly'} pocket money (₹)</label><div class="row"><input id="pma" inputmode="decimal" value="${B.amt/100}" style="flex:1;min-width:0"><button class="pri" type="submit">Save</button></div></form><p class="note" style="margin:8px 0 0">A new amount counts from this ${w}.</p>`}
+function extraHTML(){const M=money();if(!M)return'<p class="note" style="margin:0">Set your pocket money on the Add tab first.</p>';const w=PW();
+  const xs=(S.extra||[]).filter(x=>x.date>=M.start&&x.date<=M.end).sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
+  return`<p class="note" style="margin:0 0 8px">Got more money this ${w}, like from home? Add it here and it counts towards this ${w}'s money left.</p>
+   <form id="exf"><div class="row"><input id="exa" inputmode="decimal" placeholder="Amount, e.g. 1000" aria-label="Amount" style="flex:1;min-width:0"><input id="exn" placeholder="From (optional)" aria-label="Where it came from" style="flex:1;min-width:0"></div><button class="pri" type="submit" style="margin-top:8px">Add money</button></form>
+   ${xs.length?`<ul class="mycats" style="margin-top:10px">${xs.map(x=>`<li><span style="flex:1">${rs(x.amt)}${x.note?` · ${esc(x.note)}`:''} <span class="note">${short(x.date)}</span></span><button type="button" data-act="delextra" data-id="${x.id}">Remove</button></li>`).join('')}</ul>`:''}`}
 function render(){syncCats();
   const t=today(),m=t.slice(0,7),mon=S.entries.filter(e=>e.date.slice(0,7)===m),monName=pd(t).toLocaleDateString('en-IN',{month:'long'});
   const by=CATS.map(c=>({...c,v:sum(mon.filter(e=>e.cat===c.id))})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v),max=by[0]?.v||1;
@@ -552,14 +568,12 @@ ${analyticsHTML()}
   </div>
   <div class="frtab" ${tab==="friends"?"":"hidden"}>${friendsHTML()}</div>
   <div class="savtab" ${tab==="savings"?"":"hidden"}>${savingsHTML()}</div>
-  <div class="settab" ${tab==="settings"?"":"hidden"}><section class="card"><h2>Your categories</h2>${(S.cats||[]).length?`<ul class="mycats">${S.cats.map(c=>`<li><span class="dot" style="--c:${c.c}"></span><svg class="myic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[pickIcon(c.n)]}</svg><span>${esc(c.n)}</span><button type="button" data-act="delcat" data-id="${c.id}">Remove</button></li>`).join('')}</ul><p class="note" style="margin:8px 0 0">Removing one moves its expenses to Other.</p>`:'<p class="note" style="margin:0">None yet. Tap <b>Add category</b> on the Add tab to make your own, like Gym or Books.</p>'}</section><section class="card"><h2>Theme</h2><p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div></section>
-   <section class="card" id="bk"><h2>Backup</h2>
-    <p class="note" style="margin-top:0">Your expenses live on this phone. Send a copy to your own WhatsApp chat or email so a lost or new phone doesn't mean starting again. Last backup: <b>${ago(getN(LB))}</b>.</p>
+  <div class="settab" ${tab==="settings"?"":"hidden"}>${sec('pm','Pocket money',S.budget?`${rs(S.budget.amt)} a ${PW()}`:'',pocketHTML())}${sec('ex','Extra money',(money()?.extra)?`+${rs(money().extra)} this ${PW()}`:'',extraHTML())}${sec('cats','Your categories',(S.cats||[]).length?`${S.cats.length} added`:'',`${(S.cats||[]).length?`<ul class="mycats">${S.cats.map(c=>`<li><span class="dot" style="--c:${c.c}"></span><svg class="myic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[pickIcon(c.n)]}</svg><span>${esc(c.n)}</span><button type="button" data-act="delcat" data-id="${c.id}">Remove</button></li>`).join('')}</ul><p class="note" style="margin:8px 0 0">Removing one moves its expenses to Other.</p>`:'<p class="note" style="margin:0">None yet. Tap <b>Add category</b> on the Add tab to make your own, like Gym or Books.</p>'}`)}${sec('theme','Theme','',`<p class="note" style="margin:0 0 8px">Pick how the app looks. Your choice stays on this phone.</p><div class="thgrid">${window.themeCards()}</div>`)}${sec('bk','Backup',`Last: ${ago(getN(LB))}`,`    <p class="note" style="margin-top:0">Your expenses live on this phone. Send a copy to your own WhatsApp chat or email so a lost or new phone doesn't mean starting again. Last backup: <b>${ago(getN(LB))}</b>.</p>
     <div class="row"><button class="pri" type="button" data-act="send">${canSend()?'Send backup to myself':'Download backup'}</button>${canSend()?'<button type="button" data-act="backup">Download instead</button>':''}</div>
     <div style="margin-top:14px"><label for="restore">New phone? Pick the backup file you sent yourself</label><input id="restore" type="file" accept=".txt,.json,text/plain,application/json"></div>
     <p class="note" style="margin:6px 0 0">On iPhone, first open the file in WhatsApp or Mail and choose <b>Save to Files</b>, then pick it here.</p>
-    ${pendRestore?`<div class="row" style="margin-top:8px"><button class="pri" data-act="restoreok">Replace my data with the backup (${pendRestore.entries.length} expenses)</button><button data-act="restorecancel">Cancel</button></div>`:''}
-   </section></div>
+    ${pendRestore?`<div class="row" style="margin-top:8px"><button class="pri" data-act="restoreok">Replace my data with the backup (${pendRestore.entries.length} expenses)</button><button data-act="restorecancel">Cancel</button></div>`:''}`)}
+</div>
   <nav class="tabs" aria-label="Sections"><button type="button" class="tb" data-tab="add" ${tab==="add"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button><button type="button" class="tb" data-tab="savings" ${tab==="savings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Savings</button><button type="button" class="tb" data-tab="friends" ${tab==="friends"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.5 4.5"/></svg>Friends</button><button type="button" class="tb" data-tab="history" ${tab==="history"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button><button type="button" class="tb" data-tab="settings" ${tab==="settings"?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button></nav>`;
   lastAdded=null;
 }
@@ -654,7 +668,7 @@ function analyticsHTML(){if(!S.entries.length)return'';const t=today(),cur=t.sli
       if(up&&up.d>0&&cls!=='good')notes.push(`${CAT[up.c]?.n||'Other'} went up ${rs(up.d)}`);
       if(dn&&dn.d<0&&cls!=='bad'&&cls!=='warn')notes.push(`${CAT[dn.c]?.n||'Other'} went down ${rs(-dn.d)}`)}
     const top=Object.entries(catTot(es.filter(e=>e.cat!=='rent'&&e.cat!=='bills'))).sort((x,y)=>y[1]-x[1])[0];if(top)notes.unshift(`Biggest everyday spend: ${CAT[top[0]]?.n||'Other'} (${rs(top[1])})`);
-    if(B&&B.period!=='week'&&!isCur&&B.since&&(m>B.since.slice(0,7)||B.since.slice(8)==='01'))notes.push(tot<=B.amt?`Stayed ${rs(B.amt-tot)} under your allowance`:`Went ${rs(tot-B.amt)} over your allowance`);
+    if(B&&B.period!=='week'&&!isCur&&B.since&&(m>B.since.slice(0,7)||B.since.slice(8)==='01')){const al=B.amt+sum((S.extra||[]).filter(x=>x.date.slice(0,7)===m));notes.push(tot<=al?`Stayed ${rs(al-tot)} under your allowance`:`Went ${rs(tot-al)} over your allowance`)}
     return`<div class="rep"><button type="button" class="rhd" data-mcal="${m}" aria-expanded="${repOpen===m}"><b>${mName(m)}${isCur?' <span class="note">so far</span>':''}</b><span class="amt">${rs(tot)}<span class="chev" aria-hidden="true">${repOpen===m?'▲':'▼'}</span></span></button>
      ${badge?`<span class="badge ${cls}">${badge}</span>`:''}<p class="rline">${line}</p>${notes.length?`<ul class="rnotes">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}${repOpen===m?monthCalHTML(m):''}</div>`}).join('');
   return chart+pieHTML()+`<section class="card"><h2>How each month went</h2><p class="note" style="margin:-6px 0 6px">Tap a month to see each day.</p>${reps}</section>`}
@@ -705,6 +719,10 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,t=
     if(!a){toast(`Enter your ${per==='week'?'weekly':'monthly'} budget`);return}if(!nm){toast('Enter your name');return}
     const now=nowv?paise(nowv):null;if(nowv&&now==null){toast('“Left right now” should be an amount');return}
     editBudget=false;welPer=null;commit(()=>{const prev=S.budget;S.profile={name:nm.slice(0,30)};S.budget={amt:a,day:1,period:per,since:prev?.since||t,first:now!=null?{start:t,amt:now+sum(S.entries.filter(e=>e.date>=t))+sum(S.owed.filter(o=>o.dir!=='out'&&!o.paid&&o.date>=t))+sum(S.saves.filter(x=>x.date>=t))}:(prev&&(prev.period||'month')===per&&prev.amt===a?prev.first||null:null)}},first?`Hi ${nm}!`:'Saved',!first);return}
+  if(f.id==='pmf'){const a=paise(f.querySelector('#pma').value);if(!S.budget)return;if(!a){toast('Enter your pocket money');return}if(a===S.budget.amt){toast('That is already your pocket money');return}
+    commit(()=>{S.budget={...S.budget,amt:a,first:null}},`Pocket money is now ${rs(a)} a ${PW()}`);return}
+  if(f.id==='exf'){const a=paise(f.querySelector('#exa').value),n=f.querySelector('#exn').value.trim();if(!a){toast('Enter the amount you got');return}
+    commit(()=>{S.extra=[...(S.extra||[]),{id:uid(),amt:a,date:t,note:n.slice(0,30),t:Date.now()}]},`${rs(a)} added to this ${PW()}`);return}
   if(f.id==='goalf'){const n=f.querySelector('#gn').value.trim(),tg=paise(f.querySelector('#gt').value)||0;if(!n){toast('Give your goal a name');return}
     f.querySelector('#gn').value='';f.querySelector('#gt').value='';commit(()=>S.goals.push({id:uid(),name:n.slice(0,30),target:tg,created:t}),`Goal added: ${n}`);return}
   if(f.id==='goaled'){const g=S.goals.find(x=>x.id===f.dataset.id),n=f.querySelector('#ggn').value.trim(),tg=paise(f.querySelector('#ggt').value)||0;if(!g){closeSheet();return}if(!n){toast('Give your goal a name');return}
@@ -772,6 +790,7 @@ document.addEventListener('change',ev=>{
       owed:(Array.isArray(j.owed)?j.owed:[]).filter(o=>o&&typeof o.amt==='number'&&typeof o.name==='string'&&D.test(o.date)).map(o=>({id:cid(o.id),name:o.name.slice(0,30),amt:num(o.amt),date:o.date,paid:D.test(o.paid)?o.paid:null,dir:o.dir==='out'?'out':'in'})),
       goals:(Array.isArray(j.goals)?j.goals:[]).filter(g=>g&&typeof g.name==='string').map(g=>({id:cid(g.id),name:g.name.slice(0,30),target:Math.max(0,num(g.target)),created:D.test(g.created)?g.created:today()})),
       saves:(Array.isArray(j.saves)?j.saves:[]).filter(x=>x&&typeof x.amt==='number'&&D.test(x.date)).map(x=>({id:cid(x.id),goal:cid(x.goal),amt:num(x.amt),date:x.date,t:+x.t||0})),
+      extra:(Array.isArray(j.extra)?j.extra:[]).filter(x=>x&&typeof x.amt==='number'&&D.test(x.date)).map(x=>({id:cid(x.id),amt:num(x.amt),date:x.date,note:String(x.note||'').slice(0,30),t:+x.t||0})),
       profile:j.profile&&typeof j.profile.name==='string'&&j.profile.name.trim()?{name:j.profile.name.trim().slice(0,30)}:null};render()}).catch(()=>toast('That file isn\'t an Obolo backup'))}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeSheet();if(ev.key==='Enter'&&(ev.target.id==='amt'||ev.target.id==='nt')){ev.preventDefault();document.querySelector('.cat')?.focus()}});
@@ -792,6 +811,8 @@ function saveNewCat(){const el=document.getElementById('ncn');if(!el)return;cons
   const c={id:'c-'+uid(),n,c:CUSTOM_C[mine.length%CUSTOM_C.length]};addCat=false;
   commit(()=>{S.cats=[...mine,c]},`${n} added. It stays on this phone.`)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.act;
+  if(b.dataset.sec){const id=b.dataset.sec;secOpen.has(id)?secOpen.delete(id):secOpen.add(id);render();document.querySelector(`[data-sec="${id}"]`)?.focus({preventScroll:true});return}
+  if(a==='delextra'){const x=(S.extra||[]).find(y=>y.id===b.dataset.id);if(!x)return;commit(()=>{S.extra=S.extra.filter(y=>y.id!==x.id)},`${rs(x.amt)} removed`);return}
   if(a==='addcat'){addCat=!addCat;render();if(addCat)document.getElementById('ncn')?.focus()}
   if(a==='addcatcancel'){addCat=false;render()}
   if(a==='addcatsave')saveNewCat();
