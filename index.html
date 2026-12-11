@@ -595,11 +595,11 @@ function setupHTML(first){const B=S.budget,per=welPer||B?.period||'month',k=id=>
 /* ---------- friends: who owes you, and who you owe ---------- */
 function friendsHTML(){const inn=S.owed.filter(o=>!o.paid&&o.dir!=='out'),out=S.owed.filter(o=>!o.paid&&o.dir==='out'),k=id=>esc(document.getElementById(id)?.value||'');
   const row=o=>`<div class="iou"><span><b>${esc(o.name)}</b> <span class="note">since ${short(o.date)}</span></span><span class="amt">${rs(o.amt)}</span><button class="x" data-paid="${o.id}">${o.dir==='out'?'I paid':'Paid back'}</button></div>`;
-  return`<section class="card left" aria-label="Friends"><div class="fsum"><div><span>Owe you</span><b>${rs(sum(inn))}</b></div><div><span>You owe</span><b>${rs(sum(out))}</b></div></div></section>
+  return`<section class="card left" aria-label="Friends"><div class="fsum"><div><span>They owe me</span><b>${rs(sum(inn))}</b></div><div><span>I owe them</span><b>${rs(sum(out))}</b></div></div></section>
   <section class="card"><h2>Add</h2><form id="owef" class="row"><div><label for="who">Who</label><input id="who" maxlength="30" placeholder="Aman" value="${k('who')}"></div><div><label for="oweamt">Amount (₹)</label><input id="oweamt" inputmode="decimal" placeholder="450" value="${k('oweamt')}"></div>
    <div class="row" style="flex:1 1 100%"><button class="pri" type="submit" name="in">They owe me</button><button type="submit" name="out">I owe them</button></div></form></section>
-  <section class="card"><h2>Owe you</h2>${inn.length?inn.map(row).join(''):'<p class="note" style="margin:0">Nobody owes you right now.</p>'}</section>
-  <section class="card"><h2>You owe</h2>${out.length?out.map(row).join(''):'<p class="note" style="margin:0">You don\'t owe anyone.</p>'}</section>`}
+  <section class="card"><h2>They owe me</h2>${inn.length?inn.map(row).join(''):'<p class="note" style="margin:0">Nobody owes you right now.</p>'}</section>
+  <section class="card"><h2>I owe them</h2>${out.length?out.map(row).join(''):'<p class="note" style="margin:0">You don\'t owe anyone.</p>'}</section>`}
 
 /* ---------- savings goals: money put aside comes out of this month's allowance ---------- */
 const goalSaved=id=>sum(S.saves.filter(x=>x.goal===id));
